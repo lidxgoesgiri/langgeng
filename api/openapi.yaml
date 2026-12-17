@@ -1,0 +1,613 @@
+openapi: 3.1.0
+info:
+  title: Langgeng API
+  description: 'Deterministic retention analysis for small subscription businesses: Kaplan-Meier cohorts,
+    forecasts with prediction intervals, what-if simulation with ROI, backtests and signed reports. The
+    engine decides every number; the optional language model only explains.'
+  version: 0.1.0
+paths:
+  /v1/health:
+    get:
+      tags:
+      - platform
+      summary: Health
+      operationId: health_v1_health_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+  /v1/demo/datasets:
+    get:
+      tags:
+      - demo
+      summary: List Datasets
+      description: The synthetic example datasets (labelled synthetic; no real customers).
+      operationId: list_datasets_v1_demo_datasets_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response List Datasets V1 Demo Datasets Get
+  /v1/demo/datasets/{dataset_id}:
+    get:
+      tags:
+      - demo
+      summary: Get Dataset
+      operationId: get_dataset_v1_demo_datasets__dataset_id__get
+      parameters:
+      - name: dataset_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Dataset Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Get Dataset V1 Demo Datasets  Dataset Id  Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/ingest/validate:
+    post:
+      tags:
+      - ingest
+      summary: Validate
+      description: 'Data-quality report: per-row problems with line numbers, warnings, and what can be
+        analysed.'
+      operationId: validate_v1_ingest_validate_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ValidateRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Validate V1 Ingest Validate Post
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/analysis/survival:
+    post:
+      tags:
+      - analysis
+      summary: Survival
+      description: Kaplan-Meier curve per cohort, hazards, anomalies, the headline finding and KPIs.
+      operationId: survival_v1_analysis_survival_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnalysisRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Survival V1 Analysis Survival Post
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/analysis/forecast:
+    post:
+      tags:
+      - analysis
+      summary: Forecast Route
+      description: Expected active customers, churn and MRR with 50/80/95% prediction intervals.
+      operationId: forecast_route_v1_analysis_forecast_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ForecastRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Forecast Route V1 Analysis Forecast Post
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/analysis/simulate:
+    post:
+      tags:
+      - analysis
+      summary: Simulate Route
+      description: 'What-if: change churn, price, intervention cost and duration; returns ROI and break-even.'
+      operationId: simulate_route_v1_analysis_simulate_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SimulateRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Simulate Route V1 Analysis Simulate Post
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/analysis/backtest:
+    post:
+      tags:
+      - analysis
+      summary: Backtest Route
+      description: 'Rolling-origin backtest: MAPE and prediction-interval coverage, reported as they are.'
+      operationId: backtest_route_v1_analysis_backtest_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnalysisRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Backtest Route V1 Analysis Backtest Post
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/explain:
+    post:
+      tags:
+      - report
+      summary: Explain Route
+      description: 'Explanation of the analysis. Numbers come from the engine; Claude (when configured)
+
+        only writes the words around them, and fails over to a deterministic template.'
+      operationId: explain_route_v1_explain_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExplainRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Explain Route V1 Explain Post
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/report:
+    post:
+      tags:
+      - report
+      summary: Report Route
+      description: 'Signed Markdown report: finding, KPIs, cohorts, forecast, scenario, backtest, method.'
+      operationId: report_route_v1_report_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Report Route V1 Report Post
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/report/verify:
+    post:
+      tags:
+      - report
+      summary: Verify Route
+      description: True when the report text is exactly what this server signed.
+      operationId: verify_route_v1_report_verify_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Verify Route V1 Report Verify Post
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+components:
+  schemas:
+    AnalysisRequest:
+      properties:
+        source:
+          $ref: '#/components/schemas/Source'
+        analysis_date:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Analysis Date
+        segments:
+          anyOf:
+          - items:
+              type: string
+            type: array
+            maxItems: 20
+          - type: 'null'
+          title: Segments
+      additionalProperties: false
+      type: object
+      required:
+      - source
+      title: AnalysisRequest
+    ExplainRequest:
+      properties:
+        source:
+          $ref: '#/components/schemas/Source'
+        analysis_date:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Analysis Date
+        segments:
+          anyOf:
+          - items:
+              type: string
+            type: array
+            maxItems: 20
+          - type: 'null'
+          title: Segments
+        locale:
+          type: string
+          enum:
+          - id
+          - en
+          title: Locale
+          default: id
+        mode:
+          type: string
+          enum:
+          - auto
+          - template
+          title: Mode
+          default: auto
+      additionalProperties: false
+      type: object
+      required:
+      - source
+      title: ExplainRequest
+    ForecastRequest:
+      properties:
+        source:
+          $ref: '#/components/schemas/Source'
+        analysis_date:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Analysis Date
+        segments:
+          anyOf:
+          - items:
+              type: string
+            type: array
+            maxItems: 20
+          - type: 'null'
+          title: Segments
+        horizon_months:
+          type: integer
+          maximum: 12.0
+          minimum: 1.0
+          title: Horizon Months
+          default: 6
+        new_customers_per_month:
+          anyOf:
+          - type: number
+            maximum: 100000.0
+            minimum: 0.0
+          - type: 'null'
+          title: New Customers Per Month
+      additionalProperties: false
+      type: object
+      required:
+      - source
+      title: ForecastRequest
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    Health:
+      properties:
+        status:
+          type: string
+          const: ok
+          title: Status
+        version:
+          type: string
+          title: Version
+        engine:
+          type: string
+          title: Engine
+        explain_provider:
+          type: string
+          enum:
+          - claude
+          - template
+          title: Explain Provider
+        model:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Model
+      type: object
+      required:
+      - status
+      - version
+      - engine
+      - explain_provider
+      - model
+      title: Health
+    ReportRequest:
+      properties:
+        source:
+          $ref: '#/components/schemas/Source'
+        analysis_date:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Analysis Date
+        segments:
+          anyOf:
+          - items:
+              type: string
+            type: array
+            maxItems: 20
+          - type: 'null'
+          title: Segments
+        locale:
+          type: string
+          enum:
+          - id
+          - en
+          title: Locale
+          default: id
+        scenario:
+          anyOf:
+          - $ref: '#/components/schemas/ScenarioParams'
+          - type: 'null'
+      additionalProperties: false
+      type: object
+      required:
+      - source
+      title: ReportRequest
+    ScenarioParams:
+      properties:
+        churn_change_pct:
+          type: number
+          maximum: 200.0
+          minimum: -90.0
+          title: Churn Change Pct
+          default: -20.0
+        price_change_pct:
+          type: number
+          maximum: 100.0
+          minimum: -50.0
+          title: Price Change Pct
+          default: 0.0
+        cost_per_customer:
+          type: number
+          maximum: 10000000.0
+          minimum: 0.0
+          title: Cost Per Customer
+          default: 0.0
+        duration_months:
+          type: integer
+          maximum: 24.0
+          minimum: 1.0
+          title: Duration Months
+          default: 6
+        horizon_months:
+          type: integer
+          maximum: 24.0
+          minimum: 3.0
+          title: Horizon Months
+          default: 12
+      additionalProperties: false
+      type: object
+      title: ScenarioParams
+    SimulateRequest:
+      properties:
+        source:
+          $ref: '#/components/schemas/Source'
+        analysis_date:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Analysis Date
+        segments:
+          anyOf:
+          - items:
+              type: string
+            type: array
+            maxItems: 20
+          - type: 'null'
+          title: Segments
+        params:
+          $ref: '#/components/schemas/ScenarioParams'
+        new_customers_per_month:
+          anyOf:
+          - type: number
+            maximum: 100000.0
+            minimum: 0.0
+          - type: 'null'
+          title: New Customers Per Month
+      additionalProperties: false
+      type: object
+      required:
+      - source
+      title: SimulateRequest
+    Source:
+      properties:
+        kind:
+          type: string
+          enum:
+          - demo
+          - csv
+          title: Kind
+        dataset_id:
+          anyOf:
+          - type: string
+            maxLength: 32
+            pattern: ^[a-z0-9_-]+$
+          - type: 'null'
+          title: Dataset Id
+        csv:
+          anyOf:
+          - type: string
+            maxLength: 4194304
+          - type: 'null'
+          title: Csv
+      additionalProperties: false
+      type: object
+      required:
+      - kind
+      title: Source
+    ValidateRequest:
+      properties:
+        csv:
+          type: string
+          maxLength: 4194304
+          minLength: 1
+          title: Csv
+        analysis_date:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Analysis Date
+      additionalProperties: false
+      type: object
+      required:
+      - csv
+      title: ValidateRequest
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+        input:
+          title: Input
+        ctx:
+          type: object
+          title: Context
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
+    VerifyRequest:
+      properties:
+        markdown:
+          type: string
+          maxLength: 2000000
+          minLength: 1
+          title: Markdown
+      additionalProperties: false
+      type: object
+      required:
+      - markdown
+      title: VerifyRequest

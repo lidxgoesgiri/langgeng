@@ -1,0 +1,320 @@
+"""Plain-language explanation of an analysis.
+
+The engine decides every number; the language model only writes words. It receives named facts,
+must refer to each number as a {placeholder}, and any digit it types itself fails the number
+guard, in which case the deterministic template is used instead. Suggested actions come from a
+fixed catalog of simulator presets, so the model picks ids, never parameters.
+Without an API key (or with the flag off) the template path answers every request.
+"""
+
+import hashlib
+import json
+import logging
+import re
+import threading
+from collections import OrderedDict
+
+from app.platform.config import get_settings
+
+log = logging.getLogger("langgeng.explain")
+
+ACTIONS: dict[str, dict] = {
+    "churn_minus_10": {
+        "preset": {"churn_change_pct": -10, "price_change_pct": 0, "duration_months": 6},
+        "label": {"id": "Coba intervensi −10% churn", "en": "Try a −10% churn intervention"},
+    },
+    "churn_minus_20": {
+        "preset": {"churn_change_pct": -20, "price_change_pct": 0, "duration_months": 6},
+        "label": {"id": "Coba intervensi −20% churn", "en": "Try a −20% churn intervention"},
+    },
+    "churn_minus_30": {
+        "preset": {"churn_change_pct": -30, "price_change_pct": 0, "duration_months": 3},
+        "label": {"id": "Coba intervensi kilat −30% (3 bulan)", "en": "Try a 3-month −30% push"},
+    },
+    "price_plus_5": {
+        "preset": {"churn_change_pct": 0, "price_change_pct": 5, "duration_months": 6},
+        "label": {"id": "Uji kenaikan harga 5%", "en": "Test a 5% price increase"},
+    },
+    "see_forecast": {
+        "preset": None,
+        "label": {"id": "Lihat forecast 6 bulan", "en": "See the 6-month forecast"},
+    },
+}
+
+MONTHS = {
+    "id": ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"],
+    "en": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+}
+
+TEMPLATES = {
+    "id": {
+        "cohort_spike": {
+            "headline": "Cohort {cohort} runtuh di bulan ke-{month}.",
+            "summary": "Cohort {cohort} kehilangan {lost_pct} pelanggannya ({lost_customers} dari {at_risk}) di bulan ke-{month}, {ratio} lebih tinggi daripada cohort lain di umur yang sama ({comparison_pct}). Cari apa yang berubah bagi cohort ini di bulan itu, misalnya promo yang berakhir.",
+            "actions": ["churn_minus_20", "see_forecast"],
+        },
+        "age_spike": {
+            "headline": "Bulan ke-{month} adalah jurang bagi semua cohort.",
+            "summary": "Di bulan ke-{month}, {lost_pct} pelanggan berhenti, {ratio} lebih tinggi daripada bulan-bulan di sekitarnya ({comparison_pct}). Masalahnya ada pada pengalaman di bulan itu, bukan pada satu kampanye.",
+            "actions": ["churn_minus_30", "see_forecast"],
+        },
+        "stable": {
+            "headline": "Retensi stabil; tidak ada cohort yang menonjol.",
+            "summary": "Rata-rata {avg_churn} pelanggan berhenti tiap bulan dan tidak ada cohort atau umur yang lolos uji lonjakan. Jaga onboarding dan pantau cohort baru.",
+            "actions": ["churn_minus_10", "price_plus_5"],
+        },
+        "bullets": [
+            "Pelanggan aktif sekarang {active_customers}; churn bulan lalu {monthly_churn}.",
+            "MRR berisiko bulan depan {mrr_at_risk} dari total {mrr}.",
+            "Perkiraan {forecast_month}: sekitar {forecast_active} pelanggan aktif (interval prediksi 80%: {forecast_low}–{forecast_high}).",
+        ],
+    },
+    "en": {
+        "cohort_spike": {
+            "headline": "The {cohort} cohort collapses in month {month}.",
+            "summary": "The {cohort} cohort lost {lost_pct} of its customers ({lost_customers} of {at_risk}) in month {month}, {ratio} the rate of other cohorts at the same age ({comparison_pct}). Look for what changed for this cohort that month, such as a promo ending.",
+            "actions": ["churn_minus_20", "see_forecast"],
+        },
+        "age_spike": {
+            "headline": "Month {month} is a cliff for every cohort.",
+            "summary": "In month {month}, {lost_pct} of customers leave, {ratio} the rate of the months around it ({comparison_pct}). The problem is the experience in that month, not one campaign.",
+            "actions": ["churn_minus_30", "see_forecast"],
+        },
+        "stable": {
+            "headline": "Retention is steady; no cohort stands out.",
+            "summary": "On average {avg_churn} of customers leave each month and no cohort or age passed the spike test. Keep onboarding solid and watch new cohorts.",
+            "actions": ["churn_minus_10", "price_plus_5"],
+        },
+        "bullets": [
+            "Active customers now: {active_customers}; churn last month: {monthly_churn}.",
+            "MRR at risk next month: {mrr_at_risk} of {mrr}.",
+            "Forecast for {forecast_month}: about {forecast_active} active customers (80% prediction interval {forecast_low}–{forecast_high}).",
+        ],
+    },
+}
+
+_PLACEHOLDER = re.compile(r"\{([a-z_]+)\}")
+_DIGIT = re.compile(r"\d")
+_LIMITS = {"headline": 140, "summary": 700, "bullet": 260}
+
+
+def _num(value: float, locale: str, decimals: int = 0) -> str:
+    text = f"{value:,.{decimals}f}"
+    if locale == "id":
+        text = text.replace(",", "_").replace(".", ",").replace("_", ".")
+    return text
+
+
+def _pct(share: float | None, locale: str) -> str:
+    if share is None:
+        return "–"
+    return _num(share * 100, locale, 1) + "%"
+
+
+def _money(value: float, locale: str) -> str:
+    if abs(value) >= 1_000_000:
+        body, unit = _num(value / 1_000_000, locale, 1), (" jt" if locale == "id" else "M")
+    elif abs(value) >= 1_000:
+        body, unit = _num(value / 1_000, locale, 0), (" rb" if locale == "id" else "K")
+    else:
+        body, unit = _num(value, locale, 0), ""
+    return f"Rp{body}{unit}" if locale == "id" else f"IDR {body}{unit}"
+
+
+def month_label(key: str | None, locale: str) -> str:
+    if not key:
+        return "–"
+    year, month = key.split("-")
+    return f"{MONTHS[locale][int(month) - 1]} {year}"
+
+
+def build_facts(survival: dict, forecast: dict | None, locale: str) -> dict[str, str]:
+    f, k = survival["finding"], survival["kpis"]
+    facts = {
+        "active_customers": _num(k["active_customers"], locale),
+        "monthly_churn": _pct(k["monthly_churn_rate"], locale),
+        "mrr": _money(k["mrr"], locale),
+        "mrr_at_risk": _money(k["mrr_at_risk"], locale),
+        "median_lifetime": (
+            f"{k['median_lifetime_months']} " + ("bulan" if locale == "id" else "months")
+            if k["median_lifetime_months"] is not None
+            else ("belum tercapai" if locale == "id" else "not reached yet")
+        ),
+    }
+    if f["type"] in ("cohort_spike", "age_spike"):
+        facts.update(
+            {
+                "cohort": month_label(f["cohort"], locale) if f["cohort"] else "",
+                "month": str(f["month"]),
+                "lost_pct": _pct(f["hazard"], locale),
+                "lost_customers": _num(f["lost_customers"], locale),
+                "at_risk": _num(f["at_risk"], locale),
+                "comparison_pct": _pct(f["comparison_hazard"], locale),
+                "ratio": (_num(f["ratio"], locale, 1) + "×") if f["ratio"] else "–",
+            }
+        )
+    else:
+        facts["avg_churn"] = _pct(f["hazard"], locale)
+    if forecast and forecast.get("forecast"):
+        last = forecast["forecast"][-1]
+        facts.update(
+            {
+                "forecast_month": month_label(last["month"], locale),
+                "forecast_active": _num(last["active"]["expected"], locale),
+                "forecast_low": _num(last["active"]["p10"], locale),
+                "forecast_high": _num(last["active"]["p90"], locale),
+            }
+        )
+    return {key: value for key, value in facts.items() if value != ""}
+
+
+def fill(text: str, facts: dict[str, str]) -> str:
+    return _PLACEHOLDER.sub(lambda m: facts[m.group(1)], text)
+
+
+def check_text(text: str, facts: dict[str, str], limit: int) -> bool:
+    """Number guard: only known placeholders, no digit typed by the model, bounded length."""
+    if not text.strip() or len(text) > limit:
+        return False
+    if any(name not in facts for name in _PLACEHOLDER.findall(text)):
+        return False
+    return not _DIGIT.search(_PLACEHOLDER.sub("", text))
+
+
+def _actions(ids: list[str], locale: str) -> list[dict]:
+    out = []
+    for action_id in ids:
+        if action_id in ACTIONS and all(a["id"] != action_id for a in out):
+            spec = ACTIONS[action_id]
+            out.append({"id": action_id, "label": spec["label"][locale], "preset": spec["preset"]})
+    return out[:2]
+
+
+def _usable_bullets(bullets: list[str], facts: dict[str, str]) -> list[str]:
+    return [b for b in bullets if all(n in facts for n in _PLACEHOLDER.findall(b))]
+
+
+def template(kind: str, facts: dict[str, str], locale: str, reason: str | None) -> dict:
+    t = TEMPLATES[locale]
+    return {
+        "source": "template",
+        "model": None,
+        "fallback_reason": reason,
+        "headline": fill(t[kind]["headline"], facts),
+        "summary": fill(t[kind]["summary"], facts),
+        "bullets": [fill(b, facts) for b in _usable_bullets(t["bullets"], facts)],
+        "actions": _actions(t[kind]["actions"], locale),
+    }
+
+
+SYSTEM_PROMPT = """You write the explanation panel of Langgeng, a retention lab for small subscription businesses (small shops, learning communities, small SaaS). The reader is a busy owner without an analyst.
+
+A statistical engine has already computed every number. You never write a digit yourself. Refer to a number only through its placeholder, written exactly as {name} from the facts you receive; the server fills them in. Text containing any digit outside a placeholder is discarded.
+
+Write plainly and specifically: say who is leaving, when, and what it costs if nothing changes. No hype, no greetings, no hedging filler, no markdown. The headline states the finding in at most twelve words. The summary is at most two sentences. Give two or three short bullets that add context the summary did not cover. Then pick one or two action ids from the allowed list that best answer the finding."""
+
+SCHEMA = {
+    "type": "object",
+    "properties": {
+        "headline": {"type": "string"},
+        "summary": {"type": "string"},
+        "bullets": {"type": "array", "items": {"type": "string"}},
+        "actions": {"type": "array", "items": {"type": "string", "enum": list(ACTIONS)}},
+    },
+    "required": ["headline", "summary", "bullets", "actions"],
+    "additionalProperties": False,
+}
+
+_cache: OrderedDict[str, dict] = OrderedDict()
+_cache_lock = threading.Lock()
+_CACHE_MAX = 256
+
+
+def _prompt(kind: str, facts: dict[str, str], locale: str) -> str:
+    language = "Indonesian (Bahasa Indonesia)" if locale == "id" else "English"
+    lines = "\n".join(f"{{{k}}} = {v}" for k, v in sorted(facts.items()))
+    return (
+        f"Language: {language}\n"
+        f"Finding type: {kind} (cohort_spike = one cohort leaks at one age; age_spike = one age is a cliff for all cohorts; stable = nothing stands out)\n"
+        f"Facts (placeholder = value the reader will see):\n{lines}\n"
+        f"Allowed action ids: {', '.join(ACTIONS)}"
+    )
+
+
+def _ask_claude(kind: str, facts: dict[str, str], locale: str) -> dict:
+    import anthropic  # imported lazily so the template path never needs the SDK loaded
+
+    s = get_settings()
+    client = anthropic.Anthropic(api_key=s.anthropic_api_key, timeout=25.0, max_retries=1)
+    response = client.beta.messages.create(
+        model=s.claude_model,
+        max_tokens=4000,
+        betas=["server-side-fallback-2026-07-01"],
+        fallbacks="default",
+        system=SYSTEM_PROMPT,
+        output_config={
+            "effort": "low",
+            "format": {"type": "json_schema", "schema": SCHEMA},
+        },
+        messages=[{"role": "user", "content": _prompt(kind, facts, locale)}],
+    )
+    if response.stop_reason == "refusal":
+        raise ValueError("refusal")
+    text = next(b.text for b in response.content if b.type == "text")
+    data = json.loads(text)
+    data["_model"] = response.model
+    return data
+
+
+def explain(survival: dict, forecast: dict | None, locale: str, mode: str) -> dict:
+    kind = survival["finding"]["type"]
+    facts = build_facts(survival, forecast, locale)
+    s = get_settings()
+    if mode == "template":
+        result = template(kind, facts, locale, "template_requested")
+    elif not s.anthropic_api_key:
+        result = template(kind, facts, locale, "no_api_key")
+    elif not s.explain_llm:
+        result = template(kind, facts, locale, "disabled")
+    else:
+        key = hashlib.sha256(
+            json.dumps([kind, facts, locale, s.claude_model], sort_keys=True).encode()
+        ).hexdigest()
+        with _cache_lock:
+            hit = _cache.get(key)
+        if hit is not None:
+            return {**hit, "facts": facts, "finding_type": kind, "cached": True}
+        result = _llm_or_template(kind, facts, locale)
+        if result["source"] == "claude":
+            with _cache_lock:
+                _cache[key] = result
+                if len(_cache) > _CACHE_MAX:
+                    _cache.popitem(last=False)
+    return {**result, "facts": facts, "finding_type": kind, "cached": False}
+
+
+def _llm_or_template(kind: str, facts: dict[str, str], locale: str) -> dict:
+    try:
+        data = _ask_claude(kind, facts, locale)
+    except Exception as exc:  # any provider failure falls back; the panel must never be empty
+        log.warning("explain: Claude call failed (%s); using template", type(exc).__name__)
+        return template(kind, facts, locale, "llm_error")
+    bullets = [b for b in data.get("bullets", []) if isinstance(b, str)][:3]
+    ok = (
+        check_text(data.get("headline", ""), facts, _LIMITS["headline"])
+        and check_text(data.get("summary", ""), facts, _LIMITS["summary"])
+        and all(check_text(b, facts, _LIMITS["bullet"]) for b in bullets)
+    )
+    actions = _actions([a for a in data.get("actions", []) if isinstance(a, str)], locale)
+    if not ok or not actions:
+        log.warning("explain: Claude output failed the number guard; using template")
+        return template(kind, facts, locale, "number_guard")
+    return {
+        "source": "claude",
+        "model": data.get("_model"),
+        "fallback_reason": None,
+        "headline": fill(data["headline"], facts),
+        "summary": fill(data["summary"], facts),
+        "bullets": [fill(b, facts) for b in bullets],
+        "actions": actions,
+    }

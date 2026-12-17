@@ -1,0 +1,103 @@
+import pytest
+
+from app.conftest import demo
+from app.platform import explain as explain_mod
+from app.platform.ratelimit import RateLimiter
+from app.platform.signing import sign, signed, verify
+
+FACTS = {"cohort": "Mar 2026", "month": "3", "lost_pct": "39,9%"}
+
+
+def test_signing_roundtrip_and_tamper_detection():
+    payload = signed({"a": 1, "b": [1.5, "x"]})
+    assert payload["signature"].startswith("hmac-sha256:")
+    assert verify(payload, payload["signature"])
+    assert not verify({**payload, "a": 2}, payload["signature"])
+    assert sign({"b": [1.5, "x"], "a": 1}) == payload["signature"]  # key order does not matter
+
+
+def test_rate_limiter_refills():
+    limiter = RateLimiter(capacity=2, per_seconds=60)
+    assert limiter.check("ip") == 0 and limiter.check("ip") == 0
+    assert limiter.check("ip") > 0
+    assert limiter.check("other") == 0
+
+
+@pytest.mark.parametrize(
+    ("text", "ok"),
+    [
+        ("Cohort {cohort} collapses in month {month}.", True),
+        ("Cohort {cohort} lost 40% in month {month}.", False),  # digit typed by the model
+        ("Cohort {unknown} collapses.", False),  # placeholder the engine did not provide
+        ("", False),
+    ],
+)
+def test_number_guard(text, ok):
+    assert explain_mod.check_text(text, FACTS, 200) is ok
+
+
+def _survival(client):
+    return client.post("/v1/analysis/survival", json=demo("umkm")).json()
+
+
+def test_template_when_no_key(client):
+    r = client.post("/v1/explain", json=demo("umkm", locale="en")).json()
+    assert r["source"] == "template" and r["fallback_reason"] == "no_api_key"
+    assert r["headline"] == "The Mar 2026 cohort collapses in month 3."
+    assert [a["id"] for a in r["actions"]] == ["churn_minus_20", "see_forecast"]
+    assert r["signature"].startswith("hmac-sha256:")
+
+
+def _with_key(monkeypatch, reply):
+    settings = explain_mod.get_settings()
+    monkeypatch.setattr(
+        explain_mod,
+        "get_settings",
+        lambda: type(settings)(
+            **{**settings.__dict__, "anthropic_api_key": "k", "explain_llm": True}
+        ),
+    )
+    monkeypatch.setattr(explain_mod, "_ask_claude", reply)
+    explain_mod._cache.clear()
+
+
+def test_claude_text_is_filled_from_engine_facts(client, monkeypatch):
+    def reply(kind, facts, locale):
+        return {
+            "headline": "{cohort} leaks at month {month}",
+            "summary": "It lost {lost_pct} of customers in month {month}.",
+            "bullets": ["MRR at risk is {mrr_at_risk}."],
+            "actions": ["churn_minus_20", "not_an_action"],
+            "_model": "claude-opus-5-5",
+        }
+
+    _with_key(monkeypatch, reply)
+    r = explain_mod.explain(_survival(client), None, "en", "auto")
+    assert r["source"] == "claude" and r["model"] == "claude-opus-5-5"
+    assert r["headline"] == "Mar 2026 leaks at month 3"
+    assert "39.9%" in r["summary"]
+    assert [a["id"] for a in r["actions"]] == ["churn_minus_20"]
+
+
+def test_claude_digits_fail_the_guard(client, monkeypatch):
+    def reply(kind, facts, locale):
+        return {
+            "headline": "Lost 41% in March",
+            "summary": "x",
+            "bullets": [],
+            "actions": ["churn_minus_10"],
+        }
+
+    _with_key(monkeypatch, reply)
+    r = explain_mod.explain(_survival(client), None, "en", "auto")
+    assert r["source"] == "template" and r["fallback_reason"] == "number_guard"
+
+
+def test_claude_failure_falls_back(client, monkeypatch):
+    def reply(kind, facts, locale):
+        raise TimeoutError
+
+    _with_key(monkeypatch, reply)
+    r = explain_mod.explain(_survival(client), None, "id", "auto")
+    assert r["source"] == "template" and r["fallback_reason"] == "llm_error"
+    assert r["headline"] == "Cohort Mar 2026 runtuh di bulan ke-3."
