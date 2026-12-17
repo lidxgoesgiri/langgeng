@@ -1,0 +1,23 @@
+{
+  "name": "healthy_umkm",
+  "description": "A healthy small business with steady churn must not produce an alarm, and its forecast must backtest well.",
+  "source": {
+    "kind": "generated",
+    "spec": {
+      "seed": 7,
+      "analysis_date": "2026-12-01",
+      "first_cohort": "2025-03-01",
+      "cohorts": 21,
+      "base_size": 60,
+      "growth": 1.01,
+      "hazard": [0.07, 0.05, 0.045, 0.04, 0.036, 0.033, 0.03],
+      "plans": [{"name": "Reguler", "weight": 1, "prices": [79000, 99000]}],
+      "segments": [{"name": "Toko", "weight": 1}],
+      "id_prefix": "H"
+    }
+  },
+  "checks": [
+    {"path": "survival.finding.type", "op": "==", "value": "stable"},
+    {"path": "backtest.verdict", "op": "in", "value": ["good", "fair"]}
+  ]
+}

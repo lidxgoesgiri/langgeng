@@ -1,0 +1,8 @@
+{
+  "name": "small_cohort_warning",
+  "description": "A cohort under 30 customers is flagged next to its numbers.",
+  "source": {"kind": "demo", "dataset_id": "komunitas"},
+  "checks": [
+    {"path": "survival.warnings[code=SMALL_COHORT].params.cohort", "op": "contains", "value": "2026-11"}
+  ]
+}

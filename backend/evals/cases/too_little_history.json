@@ -1,0 +1,12 @@
+{
+  "name": "too_little_history",
+  "description": "Two months of data must refuse a forecast with a clear reason instead of guessing.",
+  "source": {
+    "kind": "csv",
+    "csv": "customer_id,join_date,churn_date,monthly_value\nT1,2026-10-02,,50000\nT2,2026-10-05,2026-11-05,50000\nT3,2026-10-09,,50000\nT4,2026-11-01,,50000\nT5,2026-11-12,,50000\nT6,2026-11-20,,50000\n"
+  },
+  "checks": [
+    {"path": "forecast.error.code", "op": "==", "value": "INSUFFICIENT_HISTORY"},
+    {"path": "survival.cohorts", "op": "len>=", "value": 2}
+  ]
+}
