@@ -283,3 +283,112 @@ table,
   #story > .sticky { position: static; }
   .tour-scene { min-height: auto; }
 }
+
+/* Share a heading's view timeline across its words, including when it wraps. */
+.scrub-word {
+  display: inline-block;
+  max-width: 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .scrub-title { view-timeline-name: --heading; }
+    .scrub-word {
+      animation: read-word auto linear both;
+      animation-timeline: --heading;
+    }
+    h1.scrub-title .scrub-word { animation-direction: reverse; animation-timeline: scroll(root block); }
+  }
+}
+@keyframes read-word {
+  from { opacity: 0.7; transform: translateY(0.38em); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Each copy owns both half-gaps, so -50% is precisely one complete sequence. */
+.section-ribbon {
+  container-type: inline-size;
+  min-width: 0;
+  overflow: clip;
+  mask-image: linear-gradient(to right, transparent, black 6%, black 94%, transparent);
+}
+.ribbon-track {
+  display: flex;
+  width: max-content;
+  animation: ribbon-loop 48s linear infinite;
+}
+.ribbon-group {
+  --gap: clamp(3rem, 6vw, 5rem);
+  display: flex;
+  flex: none;
+  min-width: 100cqi;
+  justify-content: space-around;
+  align-items: center;
+  gap: var(--gap);
+  padding-inline: calc(var(--gap) / 2);
+  font-size: clamp(1rem, 1.45vw, 1.2rem);
+  letter-spacing: -0.015em;
+}
+@keyframes ribbon-loop {
+  to { transform: translate3d(-50%, 0, 0); }
+}
+@media (hover: hover) {
+  .section-ribbon:hover .ribbon-track { animation-play-state: paused; }
+}
+/* Keep all six jump links reachable even if focus moves off the visible loop. */
+.section-ribbon:has(:focus-visible) {
+  mask-image: none;
+  .ribbon-track { animation: none; width: auto; }
+  .ribbon-group { width: 100%; flex-wrap: wrap; gap: 0 1rem; padding: 0; }
+  .ribbon-group[aria-hidden] { display: none; }
+}
+
+/* Static gradients, moved as two composited layers behind landing content. */
+.ambient-field {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  overflow: clip;
+  z-index: -1;
+}
+.ambient-field::before, .ambient-field::after {
+  content: "";
+  position: absolute;
+  width: min(105vw, 60rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--glow), transparent);
+  animation: ambient-drift 24s ease-in-out infinite alternate;
+}
+.ambient-field::before {
+  --glow: rgb(48 162 121 / 9%);
+  top: -24%;
+  left: -16%;
+}
+.ambient-field::after {
+  --glow: rgb(219 156 79 / 9%);
+  bottom: -30%;
+  right: -15%;
+  animation-duration: 31s;
+  animation-delay: -14s;
+  animation-direction: alternate-reverse;
+}
+@keyframes ambient-drift {
+  from { transform: translate3d(-5%, 0, 0); opacity: 0.65; }
+  to { transform: translate3d(18%, 12%, 0); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce), print {
+  .scrub-word, .typing-caret, .ambient-field::before, .ambient-field::after, .ribbon-track {
+    animation: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+  .ambient-field, .typing-caret, .ribbon-group[aria-hidden] { display: none; }
+  .section-ribbon { mask-image: none; }
+  .ribbon-track { width: auto; }
+  .ribbon-group { width: 100%; flex-wrap: wrap; gap: 0 1rem; padding: 0; }
+  .landing-page figure, #upload > div:last-child, #story svg g, #story figure .origin-left, .footer-mark svg {
+    clip-path: none !important;
+    transform: none !important;
+  }
+  .footer-mark path, .landing-page polyline { stroke-dasharray: none !important; }
+}

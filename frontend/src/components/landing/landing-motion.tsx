@@ -1,0 +1,93 @@
+"use client";
+
+import { Fragment, useEffect, useRef, type ReactNode } from "react";
+import { scroll } from "motion";
+import { useI18n } from "@/lib/i18n";
+
+// Word ranges overlap so a short title and a long one finish at the same viewport position.
+export function ScrubHeading({
+  as: Tag = "h2", id, className = "tour-title", children, suffix,
+}: {
+  as?: "h1" | "h2" | "h3";
+  id?: string;
+  className?: string;
+  children: string;
+  suffix?: ReactNode;
+}) {
+  const ref = useRef<HTMLHeadingElement>(null);
+  const words = children.trim().split(/\s+/);
+  const hero = Tag === "h1";
+  useEffect(() => {
+    // Older browsers without view timelines share Motion's frame-scheduled scroll listener.
+    if (CSS.supports("animation-timeline: view()")) return;
+    const target = ref.current!;
+    const nodes = Array.from(target.querySelectorAll<HTMLElement>(".scrub-word"));
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let stop: (() => void) | undefined;
+    const sync = () => {
+      stop?.();
+      if (media.matches) return;
+      stop = scroll((progress) => {
+        const phase = hero ? 1 - progress : progress;
+        nodes.forEach((node, i) => {
+          const start = (i / Math.max(1, nodes.length - 1)) * 0.48;
+          const amount = Math.min(1, Math.max(0, (phase - start) / 0.52));
+          node.style.opacity = String(0.7 + amount * 0.3);
+          node.style.transform = "translateY(" + (1 - amount) * 0.38 + "em)";
+        });
+      }, { target, offset: hero ? ["start 105px", "end 65px"] : ["start end", "end 0.69"] });
+    };
+    sync();
+    media.addEventListener("change", sync);
+    return () => {
+      stop?.();
+      media.removeEventListener("change", sync);
+    };
+  }, [hero, children]);
+
+  return (
+    <Tag id={id} ref={ref} className={"scrub-title " + className}>
+      {words.map((word, i) => {
+        const order = i / Math.max(1, words.length - 1);
+        // The hero is already on screen. Scrub its exit instead of hiding it at scroll zero.
+        const start = hero ? (1 - order) * 38 : 1 + order * 15;
+        return (
+          <Fragment key={i}>
+            {i > 0 && " "}
+            <span className="scrub-word" style={{ animationRange: hero ? `${start}px ${start + 75}px` : `cover ${start}% cover ${start + 17}%` }}>{word}</span>
+          </Fragment>
+        );
+      })}
+      {suffix}
+    </Tag>
+  );
+}
+
+export function SectionRibbon() {
+  const { t, locale } = useI18n();
+  const id = locale === "id";
+  const links = [
+    ["story", id ? "Pelanggan yang pergi" : "Customer losses"],
+    ["cohorts", id ? "Perbandingan cohort" : "Cohort comparison"],
+    ["projection", t("fc.expected")],
+    ["experiment", id ? "Simulasi" : "Simulation"],
+    ["examples", id ? "Data contoh" : "Examples"],
+    ["upload", "CSV"],
+  ];
+  return (
+    <nav aria-label={id ? "Jelajahi analisis" : "Explore the analysis"} className="section-ribbon border-y border-line py-3">
+      <div className="ribbon-track">
+        {[false, true].map((copy) => (
+          <div key={String(copy)} aria-hidden={copy || undefined} className="ribbon-group">
+            {links.map(([target, label], i) => (
+              <a key={target} href={"#" + target} tabIndex={copy ? -1 : undefined}
+                className="inline-flex min-h-11 items-center gap-2 whitespace-nowrap font-semibold hover:text-brand">
+                <span className="num text-xs text-brand">0{i + 1}</span>{label}
+              </a>
+            ))}
+          </div>
+        ))}
+      </div>
+    </nav>
+  );
+}

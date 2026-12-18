@@ -120,7 +120,7 @@ function FooterMark() {
   const y = useTransform(scrollYProgress, [0, 1], [32, 0]);
   const length = useTransform(scrollYProgress, [0, 1], [0, 1]);
   return (
-    <div ref={ref} aria-hidden="true" className="overflow-hidden pt-6">
+    <div ref={ref} aria-hidden="true" className="footer-mark overflow-hidden pt-6">
       <m.svg viewBox="0 0 1100 259" className="w-full text-brand" style={{ y }}>
         <defs>
           <text id="footer-name" x="550" y="190" textAnchor="middle" textLength="1074" lengthAdjust="spacingAndGlyphs"
