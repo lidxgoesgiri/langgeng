@@ -73,7 +73,7 @@ The explanation panel uses Claude through the Anthropic API (`claude-opus-5-5` b
 
 | Check | Command | Result |
 |---|---|---|
-| Backend unit, property (Hypothesis) and contract tests | `cd backend && uv run pytest` | 80 passed |
+| Backend unit, property (Hypothesis) and contract tests | `cd backend && uv run pytest` | 83 passed |
 | Eval cases: healthy business, leaking cohort, age cliff, dirty data, too little history, small cohort | `cd backend && uv run python cmd/eval.py` | 6/6 pass |
 | Browser simulator equals the Python engine, bit for bit | `cd frontend && pnpm test` | 5 passed |
 | Golden path, messy CSV upload, language switch, axe WCAG 2.2 AA (0 serious/critical) on desktop and mobile, light and dark | `cd frontend && pnpm build && pnpm test:e2e` | 18 passed |

@@ -40,6 +40,19 @@ def _survival(client):
     return client.post("/v1/analysis/survival", json=demo("umkm")).json()
 
 
+@pytest.mark.parametrize("dataset", ["umkm", "komunitas", "saas"])
+def test_every_fact_sent_to_claude_says_what_it_measures(client, dataset):
+    survival = client.post("/v1/analysis/survival", json=demo(dataset)).json()
+    forecast = client.post("/v1/analysis/forecast", json=demo(dataset)).json()
+    kind = survival["finding"]["type"]
+    facts = explain_mod.build_facts(survival, forecast, "en")
+    prompt = explain_mod._prompt(kind, facts, "en")
+    for key, value in facts.items():
+        note = explain_mod.meaning(kind, key)
+        assert not any(ch.isdigit() for ch in note), key  # a copied digit would fail the guard
+        assert f"{{{key}}} = {value} — {note}" in prompt
+
+
 def test_template_when_no_key(client):
     r = client.post("/v1/explain", json=demo("umkm", locale="en")).json()
     assert r["source"] == "template" and r["fallback_reason"] == "no_api_key"
