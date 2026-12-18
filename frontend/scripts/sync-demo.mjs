@@ -11,9 +11,19 @@ const demoFrom = join(backend, "app", "demo", "data");
 const demoTo = join(root, "src", "lib", "demo", "data");
 
 mkdirSync(demoTo, { recursive: true });
-for (const name of readdirSync(join(demoFrom, "analysis"))) {
+// Small landing previews keep the other two full analyses out of the initial bundle.
+const previews = {};
+for (const name of readdirSync(join(demoFrom, "analysis")).sort()) {
+  const { survival, forecast } = JSON.parse(readFileSync(join(demoFrom, "analysis", name), "utf8"));
+  previews[name.replace(".json", "")] = {
+    rows: survival.dataset.rows_total,
+    active: forecast.history.map((h) => h.active),
+    start: forecast.history[0].month,
+    end: forecast.history.at(-1).month,
+  };
   copyFileSync(join(demoFrom, "analysis", name), join(demoTo, name));
 }
+writeFileSync(join(demoTo, "previews.json"), JSON.stringify(previews, null, 2) + "\n");
 mkdirSync(join(root, "public", "samples"), { recursive: true });
 for (const name of readdirSync(demoFrom).filter((n) => n.endsWith(".csv"))) {
   copyFileSync(join(demoFrom, name), join(root, "public", "samples", name));

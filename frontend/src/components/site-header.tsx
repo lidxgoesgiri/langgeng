@@ -60,10 +60,10 @@ export function SiteHeader() {
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-4 focus:py-3">
         {t("nav.skip")}
       </a>
-      <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-4 sm:px-6">
-        <Link href="/" className="flex min-h-11 items-center gap-2 rounded-lg pr-2" aria-label="Langgeng">
+      <div className="mx-auto flex h-16 max-w-7xl items-center gap-0 px-2 min-[420px]:gap-1 min-[420px]:px-4 sm:gap-2 sm:px-6">
+        <Link href="/" className="flex min-h-11 items-center gap-1.5 rounded-lg min-[420px]:pr-2" aria-label="Langgeng">
           <BrandMark className="size-8" />
-          <span className="text-lg font-bold tracking-tight">Langgeng</span>
+          <span className="text-base font-bold tracking-tight max-[359px]:sr-only sm:text-lg">Langgeng</span>
           <span className="hidden text-sm text-ink-3 md:inline">{t("brand.tag")}</span>
         </Link>
         <nav aria-label="Main" className="ml-auto flex items-center">
@@ -73,7 +73,7 @@ export function SiteHeader() {
               href={l.href}
               aria-current={path === l.href ? "page" : undefined}
               className={cn(
-                "flex min-h-11 items-center gap-2 rounded-lg px-2.5 text-sm font-semibold text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink sm:px-3",
+                "flex min-h-11 items-center gap-1 rounded-lg px-1.5 text-sm min-[420px]:px-2.5 font-semibold text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink sm:px-3",
                 path === l.href && "bg-surface-2 text-ink",
               )}
             >
@@ -87,7 +87,7 @@ export function SiteHeader() {
             type="button"
             onClick={() => setLocale(locale === "id" ? "en" : "id")}
             aria-label={t("toggle.lang")}
-            className="flex size-11 items-center justify-center rounded-lg text-sm font-bold text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink"
+            className="flex size-11 shrink-0 items-center justify-center rounded-lg text-sm font-bold text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink"
           >
             {t("toggle.langShort")}
           </button>
@@ -98,7 +98,7 @@ export function SiteHeader() {
             onClick={toggleTheme}
             aria-label={t("toggle.theme")}
             aria-pressed={dark}
-            className="grid size-11 place-items-center rounded-lg text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink"
+            className="grid size-11 shrink-0 place-items-center rounded-lg text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink"
           >
             {/* Both icons stay mounted so the swap can cross-fade and turn a quarter. */}
             <span className="grid size-5 *:col-start-1 *:row-start-1 *:size-5 *:transition-[opacity,rotate] *:duration-200 *:ease-out">

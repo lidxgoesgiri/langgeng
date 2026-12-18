@@ -92,12 +92,12 @@ export function UploadFlow({ compact = false, onAnalysed }: { compact?: boolean;
           onDragLeave={() => setDrag(false)}
           onDrop={onDrop}
           data-drag={drag}
-          className="group grid place-items-center gap-3 rounded-2xl border-2 border-dashed border-line bg-surface px-6 py-8 text-center transition-[scale,border-color,background-color] duration-200 ease-out hover:border-ink-3 data-[drag=true]:scale-[1.01] data-[drag=true]:border-brand data-[drag=true]:bg-brand-soft"
+          className="group grid place-items-center gap-3 rounded-2xl border-2 border-dashed border-line bg-surface px-3 py-6 text-center sm:px-6 transition-[scale,border-color,background-color] duration-200 ease-out hover:border-ink-3 data-[drag=true]:scale-[1.01] data-[drag=true]:border-brand data-[drag=true]:bg-brand-soft"
         >
           <span className="grid size-12 place-items-center rounded-full bg-surface-2 text-ink-3 transition-colors duration-200 group-hover:text-brand group-data-[drag=true]:bg-surface group-data-[drag=true]:text-brand">
             <FileUp aria-hidden className="size-6" />
           </span>
-          <Button ref={opener} variant="outline" size="lg" onClick={() => input.current?.click()}>
+          <Button ref={opener} variant="outline" size="lg" className="max-sm:px-3 max-sm:text-sm" onClick={() => input.current?.click()}>
             {t("landing.uploadDrop")}
           </Button>
           <p className="text-sm text-ink-3">{t("landing.uploadPrivacy")}</p>
