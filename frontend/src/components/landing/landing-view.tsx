@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { UploadFlow } from "@/components/lab/upload-flow";
 import { SurvivalChart } from "@/components/results/survival-chart";
 import { ButtonLink } from "@/components/ui/button";
+import { health } from "@/lib/api/client";
 import type { DemoBundle } from "@/lib/api/types";
 import { DEMO_IDS, loadDemo } from "@/lib/demo";
 import { num, pct } from "@/lib/format";
@@ -37,6 +38,8 @@ export function LandingView() {
   const [demo, setDemo] = useState<DemoBundle | null>(null);
   useEffect(() => {
     void loadDemo("umkm").then(setDemo);
+    // Wake the serverless API while the visitor reads, so the lab's first live call is not a cold start.
+    void health();
   }, []);
   const finding = demo?.survival.finding;
   const lost = finding ? pct(finding.hazard, locale) : "40%";

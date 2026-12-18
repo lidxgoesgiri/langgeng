@@ -72,3 +72,10 @@ def test_every_analysis_endpoint_answers_the_demo(client):
         "/v1/analysis/simulate", json=demo("umkm", params={"churn_change_pct": -20})
     ).json()
     assert len(sim["months"]) == 12 and sim["months"][0]["label"] == "2026-12"
+
+
+def test_only_the_docs_page_may_load_swagger_ui(client):
+    docs = client.get("/docs").headers["content-security-policy"]
+    api = client.get("/v1/health").headers["content-security-policy"]
+    assert "https://cdn.jsdelivr.net" in docs and "frame-ancestors 'none'" in docs
+    assert api == "default-src 'none'; frame-ancestors 'none'"

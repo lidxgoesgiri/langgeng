@@ -100,3 +100,16 @@ def test_segment_filter(client):
     assert only["dataset"]["segment_filter"] == ["WhatsApp"]
     bad = client.post("/v1/analysis/survival", json=demo("umkm", segments=["Nope"]))
     assert bad.status_code == 422 and bad.json()["error"]["details"][0]["unknown"] == ["Nope"]
+
+
+def test_a_future_date_does_not_move_the_inferred_analysis_date():
+    from datetime import date
+
+    from app.ingest.service import infer_analysis_date
+
+    csv = (
+        "customer_id,join_date,churn_date,monthly_value\n"
+        "a,2026-01-05,2026-03-05,10\nb,2026-02-05,,10\nc,2027-05-01,,10\n"
+    )
+    customers = parse_csv(csv, 100).customers
+    assert infer_analysis_date(customers, today=date(2026, 12, 19)) == date(2026, 3, 5)

@@ -118,7 +118,8 @@ export function AttentionBanner({ finding }: { finding: Finding }) {
   const { setScenario } = useLab();
   const reduce = useReducedMotion();
   const stable = finding.type === "stable";
-  const sentence = t(`banner.${finding.type}` as MessageKey, {
+  // No comparison churn means no ratio: say so instead of leaving a gap in the sentence.
+  const sentence = t(`banner.${finding.type}${!stable && !finding.ratio ? ".alone" : ""}` as MessageKey, {
     cohort: monthLabel(finding.cohort, locale),
     month: finding.month ?? "",
     pct: pct(finding.hazard, locale),

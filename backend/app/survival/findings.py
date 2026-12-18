@@ -142,7 +142,8 @@ def headline_finding(cohorts: list[CohortCurve], pooled: list[KMPoint]) -> dict:
             "at_risk": p.at_risk,
             "hazard": round(p.hazard, 6),
             "comparison_hazard": round(rate, 6),
-            "ratio": round(p.hazard / rate, 2) if rate > 0 else None,
+            # Four decimals, so every reader rounds the true ratio once (4.3479 -> 4.3, not 4.35 -> 4.4).
+            "ratio": round(p.hazard / rate, 4) if rate > 0 else None,
             "excess_customers": round(excess, 1),
             "p_value": float(f"{p_value:.3g}"),
             "alpha_bonferroni": float(f"{threshold:.3g}"),

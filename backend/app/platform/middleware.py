@@ -20,6 +20,13 @@ SECURITY_HEADERS = {
     "Cross-Origin-Resource-Policy": "cross-origin",
     "Cache-Control": "no-store",
 }
+# Swagger UI loads from jsDelivr and boots with an inline script; that page shows no user input,
+# so it alone gets a policy that allows them. Every other response keeps default-src 'none'.
+DOCS_CSP = (
+    "default-src 'none'; script-src https://cdn.jsdelivr.net 'unsafe-inline'; "
+    "style-src https://cdn.jsdelivr.net 'unsafe-inline'; img-src https://fastapi.tiangolo.com data:; "
+    "connect-src 'self'; frame-ancestors 'none'"
+)
 
 
 class GuardMiddleware(BaseHTTPMiddleware):
@@ -36,6 +43,8 @@ class GuardMiddleware(BaseHTTPMiddleware):
             response: Response = JSONResponse(err.body(), status_code=413)
         else:
             response = await call_next(request)
+        if request.url.path == "/docs":
+            response.headers["Content-Security-Policy"] = DOCS_CSP
         for k, v in SECURITY_HEADERS.items():
             response.headers.setdefault(k, v)
         if get_settings().hosted:

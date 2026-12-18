@@ -131,7 +131,7 @@ export function ReportView() {
   };
   const sc = saved?.scenario;
   return (
-    <div className="mx-auto grid max-w-4xl gap-5 px-4 py-8 sm:px-6">
+    <div className="mx-auto grid max-w-4xl grid-cols-1 gap-5 px-4 py-8 sm:px-6">
       <header className="no-print grid gap-2">
         <h1 className="text-3xl font-bold tracking-tight">{t("report.title")}</h1>
         <p className="text-ink-2">{t("report.sub")}</p>
@@ -217,7 +217,7 @@ export function ReportView() {
               {t(tampered.valid ? "report.tamperMissed" : "report.tamperCaught", { from: tampered.from, to: tampered.to })}
             </p>
           )}
-          <article className="rounded-2xl border border-line bg-surface p-5 sm:p-8">
+          <article className="min-w-0 rounded-2xl border border-line bg-surface p-5 sm:p-8">
             <Markdown text={report.markdown} />
           </article>
         </>
