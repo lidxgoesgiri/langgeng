@@ -364,6 +364,33 @@ table,
   overflow: clip;
   z-index: -1;
 }
+.dot-wave {
+  position: absolute;
+  width: clamp(26rem, 54vw, 58rem);
+  color: var(--brand);
+  mask-image: radial-gradient(ellipse at center, black 12%, transparent 70%);
+  animation: wave-drift 10s ease-in-out infinite alternate;
+}
+.dot-wave-start {
+  left: max(-28vw, -24rem);
+  top: 4%;
+  animation-delay: -4s;
+}
+.dot-wave-end {
+  right: max(-30vw, -25rem);
+  bottom: 1%;
+  rotate: 180deg;
+  animation-duration: 13s;
+  animation-delay: -9s;
+}
+@media (width < 56rem) {
+  .dot-wave-start { left: -12rem; top: -3rem; }
+  .dot-wave-end { right: -13rem; bottom: -3rem; }
+}
+@keyframes wave-drift {
+  from { transform: translate3d(-4%, -12%, 0) rotate(-14deg); opacity: 0.24; }
+  to { transform: translate3d(6%, 16%, 0) rotate(12deg); opacity: 0.47; }
+}
 .ambient-field::before, .ambient-field::after {
   content: "";
   position: absolute;
@@ -392,7 +419,7 @@ table,
   to { transform: translate3d(22%, 15%, 0); opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce), print {
-  .scrub-word, .typing-caret, .ambient-field::before, .ambient-field::after, .ribbon-track {
+  .dot-wave, .scrub-word, .typing-caret, .ambient-field::before, .ambient-field::after, .ribbon-track {
     animation: none !important;
     transform: none !important;
     opacity: 1 !important;

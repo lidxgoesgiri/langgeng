@@ -69,6 +69,30 @@ export function ScrubHeading({
   );
 }
 
+// Inspired by Magic UI Dot Pattern. Round dashes keep each row to one SVG path.
+const dotRows = Array.from({ length: 16 }, (_, row) => (
+  <path
+    key={row}
+    d={`M -100 ${240 + row * 9} C 160 ${-100 + row * 19} 330 ${490 - row * 9} 780 ${45 + row * 18}`}
+    strokeWidth={row % 4 === 0 ? 3.4 : 2.4}
+    strokeDasharray="0.01 16"
+    strokeDashoffset={row % 2 ? 8 : 0}
+  />
+));
+
+export function AmbientField() {
+  return (
+    <div aria-hidden="true" className="ambient-field">
+      {["start", "end"].map(side => (
+        <svg key={side} className={`dot-wave dot-wave-${side}`} viewBox="0 0 680 440"
+          fill="none" stroke="currentColor" strokeLinecap="round" focusable="false">
+          {dotRows}
+        </svg>
+      ))}
+    </div>
+  );
+}
+
 export function SectionRibbon() {
   const { t, locale } = useI18n();
   const id = locale === "id";

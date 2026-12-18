@@ -61,6 +61,10 @@ test("the ribbon loops seamlessly and stops with reduced motion", async ({ page 
   await expect(ribbon.getByRole("link")).toHaveCount(6);
   const track = ribbon.locator(".ribbon-track");
   await expect(track).toHaveCSS("animation-duration", "36s");
+  const wave = page.locator(".dot-wave-start");
+  await expect(wave).toHaveCSS("animation-name", "wave-drift");
+  const start = await wave.evaluate(el => getComputedStyle(el).transform);
+  await expect.poll(() => wave.evaluate(el => getComputedStyle(el).transform)).not.toBe(start);
   const jump = await track.evaluate(el => {
     const animation = el.getAnimations()[0];
     animation.pause();

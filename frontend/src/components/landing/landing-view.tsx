@@ -6,7 +6,7 @@ import * as m from "motion/react-m";
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
-import { ScrubHeading, SectionRibbon } from "./landing-motion";
+import { AmbientField, ScrubHeading, SectionRibbon } from "./landing-motion";
 import { Questions, Tour } from "./tour";
 import { UploadFlow } from "@/components/lab/upload-flow";
 import { SurvivalChart } from "@/components/results/survival-chart";
@@ -135,7 +135,7 @@ export function LandingView() {
   const kpis = demo.survival.kpis;
   return (
     <div className="landing-page isolate mx-auto grid max-w-7xl grid-cols-1 px-4 sm:px-6">
-      <div aria-hidden="true" className="ambient-field" />
+      <AmbientField />
       <m.div aria-hidden="true" data-testid="scroll-progress"
         className="pointer-events-none fixed inset-x-0 top-16 z-40 h-px origin-left bg-brand/70 motion-reduce:hidden"
         style={{ scaleX: scrollYProgress }} />
