@@ -48,6 +48,17 @@ SCENARIOS = [
 ]
 
 
+# The cliff month only: the scenario a judge reaches with "Target month 2" on the community demo.
+TARGETED = {
+    "churn_change_pct": -30.0,
+    "price_change_pct": 0.0,
+    "cost_per_customer": 3000.0,
+    "duration_months": 6,
+    "horizon_months": 12,
+    "target_age": 2,
+}
+
+
 def _strip(payload: dict) -> dict:
     return {k: v for k, v in payload.items() if k != "signature"}
 
@@ -56,6 +67,7 @@ def main() -> None:
     client = TestClient(app)
     OUT.mkdir(parents=True, exist_ok=True)
     parity = []
+    bases = {}
     for i, dataset_id in enumerate(catalog.dataset_ids()):
         body = {"source": {"kind": "demo", "dataset_id": dataset_id}}
         survival = client.post("/v1/analysis/survival", json=body).json()
@@ -80,6 +92,7 @@ def main() -> None:
         )
         print(f"{dataset_id}: {path.stat().st_size // 1024} KB")
         basis = forecast["simulation_basis"]
+        bases[dataset_id] = basis
         params = SCENARIOS[i % len(SCENARIOS)]
         parity.append(
             {"name": dataset_id, "basis": basis, "params": params, "expected": _run(basis, params)}
@@ -94,6 +107,14 @@ def main() -> None:
     parity.append(
         {"name": "toy", "basis": toy, "params": SCENARIOS[1], "expected": _run(toy, SCENARIOS[1])}
     )
+    parity.append(
+        {
+            "name": "komunitas_target_month_2",
+            "basis": bases["komunitas"],
+            "params": TARGETED,
+            "expected": _run(bases["komunitas"], TARGETED),
+        }
+    )
     PARITY.write_text(json.dumps(parity, indent=1) + "\n", encoding="utf-8", newline="\n")
     print(f"parity cases: {len(parity)} -> {PARITY}")
 
@@ -106,6 +127,7 @@ def _run(basis: dict, p: dict) -> dict:
         p["cost_per_customer"],
         p["duration_months"],
         p["horizon_months"],
+        p.get("target_age"),
     )
     return {"months": r["months"], "summary": r["summary"]}
 

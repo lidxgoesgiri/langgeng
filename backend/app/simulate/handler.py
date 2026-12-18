@@ -30,6 +30,7 @@ def run_scenario(ds, params: ScenarioParams, new_per_month: float | None = None)
         params.cost_per_customer,
         params.duration_months,
         params.horizon_months,
+        params.target_age,
     )
     start = forecast_start(ds.analysis_date)
     for row in result["months"]:

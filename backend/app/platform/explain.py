@@ -116,10 +116,12 @@ def _pct(share: float | None, locale: str) -> str:
 _SYMBOL = {"IDR": {"id": "Rp", "en": "IDR "}, "USD": "$", "EUR": "€", "GBP": "£"}
 
 
-def _money(value: float, locale: str, currency: str | None = "IDR") -> str:
+def _money(value: float, locale: str, currency: str | None = "IDR", exact: bool = False) -> str:
     symbol = _SYMBOL.get(currency or "", "")
     symbol = symbol[locale] if isinstance(symbol, dict) else symbol
-    if abs(value) >= 1_000_000:
+    if exact:
+        body, unit = _num(value, locale, 2 if value % 1 else 0), ""
+    elif abs(value) >= 1_000_000:
         body, unit = _num(value / 1_000_000, locale, 1), (" jt" if locale == "id" else "M")
     elif abs(value) >= 1_000:
         body, unit = _num(value / 1_000, locale, 0), (" rb" if locale == "id" else "K")

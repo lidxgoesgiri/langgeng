@@ -69,6 +69,17 @@ export type Kpis = {
   mrr_lost_last_month: number;
 };
 
+export type LogRankGroup = {
+  name: string;
+  customers: number;
+  observed: number;
+  expected: number;
+  median_lifetime_months: number | null;
+  curve: { month: number; survival: number }[];
+};
+
+export type LogRank = { by: "plan" | "segment"; groups: LogRankGroup[]; chi2: number; df: number; p_value: number; left_out: string[]; test: string };
+
 export type Survival = {
   analysis_date: string;
   dataset: DatasetInfo;
@@ -79,6 +90,8 @@ export type Survival = {
   anomaly_rule: { window_months: number; threshold_pp: number; min_at_risk: number };
   finding: Finding;
   kpis: Kpis;
+  /** Log-rank comparison of plans and of segments; null when fewer than two groups are large enough. */
+  log_rank?: { plan: LogRank | null; segment: LogRank | null };
   warnings: Warning[];
 };
 
@@ -231,6 +244,8 @@ export type ScenarioParams = {
   cost_per_customer: number;
   duration_months: number;
   horizon_months: number;
+  /** Month of customer life the intervention reaches; null or absent reaches every customer. */
+  target_age?: number | null;
 };
 
 export type Report = { markdown: string; filename: string; signature: string | null; analysis_date: string };

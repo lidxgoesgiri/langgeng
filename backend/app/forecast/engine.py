@@ -163,8 +163,17 @@ def build_basis(
     }
 
 
-def project(basis: dict, horizon: int, multiplier: list[float], price_factor: float) -> list[dict]:
+def project(
+    basis: dict,
+    horizon: int,
+    multiplier: list[float],
+    price_factor: float,
+    target_age: int | None = None,
+) -> list[dict]:
     """Expected path. Mirrored line by line in frontend/src/lib/engine/simulate.ts (parity test).
+
+    With `target_age`, the multiplier only reaches customers entering that month of life, and
+    `start_targeted` counts them; without it, every customer is targeted.
 
     Plain loops on purpose: Python's sum() uses compensated summation and JavaScript does not,
     so built-ins would make the two engines disagree in the last bits.
@@ -182,10 +191,13 @@ def project(basis: dict, horizon: int, multiplier: list[float], price_factor: fl
         for c in cohorts:
             start_active += c[1]
         churned = 0.0
+        start_targeted = 0.0
         for c in cohorts:
             age = c[0] + 1
             h = hazard[age] if age < len(hazard) else tail
-            h = h * mult
+            if target_age is None or age == target_age:
+                h = h * mult
+                start_targeted += c[1]
             if h > 1.0:
                 h = 1.0
             lost = c[1] * h
@@ -202,6 +214,7 @@ def project(basis: dict, horizon: int, multiplier: list[float], price_factor: fl
             {
                 "month": m,
                 "start_active": start_active,
+                "start_targeted": start_targeted,
                 "active": active,
                 "churned": churned,
                 "mrr": mrr,

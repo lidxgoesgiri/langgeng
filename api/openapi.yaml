@@ -494,6 +494,13 @@ components:
           minimum: 3.0
           title: Horizon Months
           default: 12
+        target_age:
+          anyOf:
+          - type: integer
+            maximum: 36.0
+            minimum: 1.0
+          - type: 'null'
+          title: Target Age
       additionalProperties: false
       type: object
       title: ScenarioParams

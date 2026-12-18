@@ -6,7 +6,7 @@ import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { ApiError, api } from "@/lib/api/client";
 import type { Report } from "@/lib/api/types";
-import { moneyShort } from "@/lib/format";
+import { money } from "@/lib/format";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { readSavedLab, sourceBody } from "@/lib/store";
 import { downloadText } from "@/lib/utils";
@@ -140,7 +140,7 @@ export function ReportView() {
             {t("report.scenario", {
               churn: `${sc.churn_change_pct > 0 ? "+" : ""}${sc.churn_change_pct}%`,
               price: `${sc.price_change_pct > 0 ? "+" : ""}${sc.price_change_pct}%`,
-              cost: moneyShort(sc.cost_per_customer, locale, saved?.currency ?? null),
+              cost: money(sc.cost_per_customer, locale, saved?.currency ?? null),
               duration: sc.duration_months,
             })}
           </p>

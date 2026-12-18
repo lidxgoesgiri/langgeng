@@ -15,6 +15,7 @@ import { dateLabel, monthLabel, num, pct } from "@/lib/format";
 import { sourceLabel, useI18n, type MessageKey } from "@/lib/i18n";
 import { LabProvider, useLab } from "@/lib/store";
 
+import { GroupCompareCard } from "./group-compare";
 import { KpiStrip } from "./kpi-strip";
 import { AttentionBanner, BacktestCard, DatasetBar, ExplainPanel, MethodFooter } from "./panels";
 import { Simulator } from "./simulator";
@@ -293,6 +294,7 @@ function LabBody() {
         <div className="grid min-w-0 gap-4 lg:col-start-1">
           <HeatmapCard survival={survival} />
           <SurvivalCard survival={survival} />
+          <GroupCompareCard survival={survival} />
           <ForecastCard />
         </div>
         <aside className="grid gap-4 lg:col-start-2 lg:row-start-1 lg:row-span-2">

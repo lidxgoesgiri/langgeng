@@ -3,9 +3,10 @@
 // simulate.test.ts replays the backend's parity cases and expects identical numbers.
 import type { ScenarioParams, SimulationBasis } from "@/lib/api/types";
 
-export type ProjectRow = { month: number; start_active: number; active: number; churned: number; mrr: number };
+export type ProjectRow = { month: number; start_active: number; start_targeted: number; active: number; churned: number; mrr: number };
 
-export function project(basis: SimulationBasis, horizon: number, multiplier: number[], priceFactor: number): ProjectRow[] {
+/** With `targetAge`, the multiplier only reaches customers entering that month of life. */
+export function project(basis: SimulationBasis, horizon: number, multiplier: number[], priceFactor: number, targetAge: number | null = null): ProjectRow[] {
   const hazard = basis.hazard;
   const tail = basis.tail_hazard;
   const cohorts: [number, number, number][] = [];
@@ -19,10 +20,14 @@ export function project(basis: SimulationBasis, horizon: number, multiplier: num
     let startActive = 0.0;
     for (const c of cohorts) startActive += c[1];
     let churned = 0.0;
+    let startTargeted = 0.0;
     for (const c of cohorts) {
       const age = c[0] + 1;
       let h = age < hazard.length ? hazard[age] : tail;
-      h = h * mult;
+      if (targetAge === null || age === targetAge) {
+        h = h * mult;
+        startTargeted += c[1];
+      }
       if (h > 1.0) h = 1.0;
       const lost = c[1] * h;
       c[1] = c[1] - lost;
@@ -36,7 +41,7 @@ export function project(basis: SimulationBasis, horizon: number, multiplier: num
       active += c[1];
       mrr += c[1] * c[2] * priceFactor;
     }
-    rows.push({ month: m, start_active: startActive, active, churned, mrr });
+    rows.push({ month: m, start_active: startActive, start_targeted: startTargeted, active, churned, mrr });
   }
   return rows;
 }
@@ -74,7 +79,7 @@ export function simulate(basis: SimulationBasis, p: ScenarioParams): SimResult {
   const multiplier: number[] = [];
   for (let m = 1; m <= p.horizon_months; m++) multiplier.push(m <= p.duration_months ? factor : 1.0);
   const base = project(basis, p.horizon_months, new Array(p.horizon_months).fill(1.0), 1.0);
-  const scen = project(basis, p.horizon_months, multiplier, price);
+  const scen = project(basis, p.horizon_months, multiplier, price, p.target_age ?? null);
   const months: SimMonth[] = [];
   let cumDelta = 0.0;
   let cumCost = 0.0;
@@ -83,7 +88,7 @@ export function simulate(basis: SimulationBasis, p: ScenarioParams): SimResult {
     const b = base[i];
     const s = scen[i];
     const m = b.month;
-    const cost = m <= p.duration_months ? p.cost_per_customer * s.start_active : 0.0;
+    const cost = m <= p.duration_months ? p.cost_per_customer * s.start_targeted : 0.0;
     const delta = s.mrr - b.mrr;
     cumDelta += delta;
     cumCost += cost;

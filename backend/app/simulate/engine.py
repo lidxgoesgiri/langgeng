@@ -3,7 +3,9 @@
 Runs the forecast's own expected-value projection twice, baseline and scenario, from the same
 simulation basis. The scenario scales every age's hazard by (1 + churn_change_pct/100) while the
 intervention runs and multiplies every customer's monthly value by (1 + price_change_pct/100).
-Costs are charged per customer active at the start of each intervention month.
+Costs are charged per customer active at the start of each intervention month. A targeted
+intervention (target_age) changes only the hazard of that month of life and charges only the
+customers entering it.
 Mirrored in frontend/src/lib/engine/simulate.ts; a parity test keeps the two identical.
 """
 
@@ -25,6 +27,7 @@ def simulate(
     cost_per_customer: float,
     duration_months: int,
     horizon_months: int,
+    target_age: int | None = None,
 ) -> dict:
     factor = 1.0 + churn_change_pct / 100.0
     price = 1.0 + price_change_pct / 100.0
@@ -32,14 +35,14 @@ def simulate(
     for m in range(1, horizon_months + 1):
         multiplier.append(factor if m <= duration_months else 1.0)
     base = project(basis, horizon_months, [1.0] * horizon_months, 1.0)
-    scen = project(basis, horizon_months, multiplier, price)
+    scen = project(basis, horizon_months, multiplier, price, target_age)
     months = []
     cum_delta = 0.0
     cum_cost = 0.0
     break_even = None
     for b, s in zip(base, scen, strict=True):
         m = b["month"]
-        cost = cost_per_customer * s["start_active"] if m <= duration_months else 0.0
+        cost = cost_per_customer * s["start_targeted"] if m <= duration_months else 0.0
         delta = s["mrr"] - b["mrr"]
         cum_delta += delta
         cum_cost += cost

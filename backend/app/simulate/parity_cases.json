@@ -1323,5 +1323,299 @@
     "break_even_month": null
    }
   }
+ },
+ {
+  "name": "komunitas_target_month_2",
+  "basis": {
+   "start_month": "2026-12",
+   "hazard": [
+    0.0,
+    0.0780209324452902,
+    0.2965821389195149,
+    0.06239460370994941,
+    0.0547945205479452,
+    0.057971014492753624,
+    0.041666666666666664,
+    0.045454545454545456,
+    0.06870229007633588,
+    0.05238095238095238,
+    0.049079754601226995,
+    0.03305785123966942,
+    0.023255813953488372,
+    0.09090909090909091,
+    0.19047619047619047
+   ],
+   "tail_hazard": 0.06790123456790123,
+   "max_reliable_age": 14,
+   "groups": [
+    {
+     "age": 0,
+     "count": 20,
+     "value": 1875000.0
+    },
+    {
+     "age": 1,
+     "count": 61,
+     "value": 5400000.0
+    },
+    {
+     "age": 2,
+     "count": 44,
+     "value": 3825000.0
+    },
+    {
+     "age": 3,
+     "count": 45,
+     "value": 4500000.0
+    },
+    {
+     "age": 4,
+     "count": 68,
+     "value": 6225000.0
+    },
+    {
+     "age": 5,
+     "count": 30,
+     "value": 2850000.0
+    },
+    {
+     "age": 6,
+     "count": 35,
+     "value": 3375000.0
+    },
+    {
+     "age": 7,
+     "count": 31,
+     "value": 3000000.0
+    },
+    {
+     "age": 8,
+     "count": 34,
+     "value": 3150000.0
+    },
+    {
+     "age": 9,
+     "count": 36,
+     "value": 3450000.0
+    },
+    {
+     "age": 10,
+     "count": 34,
+     "value": 3000000.0
+    },
+    {
+     "age": 11,
+     "count": 31,
+     "value": 2850000.0
+    },
+    {
+     "age": 12,
+     "count": 27,
+     "value": 2250000.0
+    },
+    {
+     "age": 13,
+     "count": 29,
+     "value": 2625000.0
+    },
+    {
+     "age": 14,
+     "count": 16,
+     "value": 1500000.0
+    }
+   ],
+   "new_per_month": 51.0,
+   "new_per_month_source": "average of the last 3 complete months",
+   "avg_value_new": 90196.07843137255,
+   "arrival_dispersion": 16.86507936507936
+  },
+  "params": {
+   "churn_change_pct": -30.0,
+   "price_change_pct": 0.0,
+   "cost_per_customer": 3000.0,
+   "duration_months": 6,
+   "horizon_months": 12,
+   "target_age": 2
+  },
+  "expected": {
+   "months": [
+    {
+     "month": 1,
+     "active_baseline": 543.7667503675809,
+     "active_scenario": 549.1942035098081,
+     "customers_saved": 5.427453142227137,
+     "mrr_baseline": 50096621.89022991,
+     "mrr_scenario": 50577084.95527953,
+     "delta_mrr": 480463.0650496185,
+     "cost": 183000.0,
+     "cumulative_delta_mrr": 480463.0650496185,
+     "cumulative_cost": 183000.0,
+     "net_cumulative": 297463.0650496185,
+     "roi_cumulative": 1.625481229779336
+    },
+    {
+     "month": 2,
+     "active_baseline": 556.6196454309581,
+     "active_scenario": 563.3491099285881,
+     "customers_saved": 6.72946449762992,
+     "mrr_baseline": 51204448.32763829,
+     "mrr_scenario": 51808744.50983746,
+     "delta_mrr": 604296.1821991727,
+     "cost": 55318.74405328259,
+     "cumulative_delta_mrr": 1084759.2472487912,
+     "cumulative_cost": 238318.7440532826,
+     "net_cumulative": 846440.5031955086,
+     "roi_cumulative": 3.5517160287076033
+    },
+    {
+     "month": 3,
+     "active_baseline": 561.379005192515,
+     "active_scenario": 571.9109334095075,
+     "customers_saved": 10.531928216992469,
+     "mrr_baseline": 51588944.11070517,
+     "mrr_scenario": 52536309.87672514,
+     "delta_mrr": 947365.7660199702,
+     "cost": 141062.7973358706,
+     "cumulative_delta_mrr": 2032125.0132687613,
+     "cumulative_cost": 379381.5413891532,
+     "net_cumulative": 1652743.471879608,
+     "roi_cumulative": 4.356415090275294
+    },
+    {
+     "month": 4,
+     "active_baseline": 564.3481602173803,
+     "active_scenario": 578.4395920061386,
+     "customers_saved": 14.091431788758314,
+     "mrr_baseline": 51814488.863262296,
+     "mrr_scenario": 53083074.409515046,
+     "delta_mrr": 1268585.5462527499,
+     "cost": 141062.7973358706,
+     "cumulative_delta_mrr": 3300710.559521511,
+     "cumulative_cost": 520444.3387250238,
+     "net_cumulative": 2780266.2207964873,
+     "roi_cumulative": 5.342100997020236
+    },
+    {
+     "month": 5,
+     "active_baseline": 567.2969470246119,
+     "active_scenario": 584.8229853554653,
+     "customers_saved": 17.526038330853453,
+     "mrr_baseline": 52009331.99466061,
+     "mrr_scenario": 53587721.59518687,
+     "delta_mrr": 1578389.6005262583,
+     "cost": 141062.7973358706,
+     "cumulative_delta_mrr": 4879100.16004777,
+     "cumulative_cost": 661507.1360608944,
+     "net_cumulative": 4217593.023986875,
+     "roi_cumulative": 6.375733222020191
+    },
+    {
+     "month": 6,
+     "active_baseline": 570.141548597102,
+     "active_scenario": 590.9058915842515,
+     "customers_saved": 20.764342987149575,
+     "mrr_baseline": 52214866.08921367,
+     "mrr_scenario": 54085465.160511516,
+     "delta_mrr": 1870599.0712978467,
+     "cost": 141062.7973358706,
+     "cumulative_delta_mrr": 6749699.231345616,
+     "cumulative_cost": 802569.9333967649,
+     "net_cumulative": 5947129.297948851,
+     "roi_cumulative": 7.410107269753377
+    },
+    {
+     "month": 7,
+     "active_baseline": 573.4251621054775,
+     "active_scenario": 593.0086244417499,
+     "customers_saved": 19.58346233627242,
+     "mrr_baseline": 52447904.20855269,
+     "mrr_scenario": 54212256.416534245,
+     "delta_mrr": 1764352.2079815567,
+     "cost": 0.0,
+     "cumulative_delta_mrr": 8514051.439327173,
+     "cumulative_cost": 802569.9333967649,
+     "net_cumulative": 7711481.505930408,
+     "roi_cumulative": 9.608485422937092
+    },
+    {
+     "month": 8,
+     "active_baseline": 577.1854974048464,
+     "active_scenario": 595.753121990863,
+     "customers_saved": 18.567624586016564,
+     "mrr_baseline": 52727627.01734221,
+     "mrr_scenario": 54400386.69071229,
+     "delta_mrr": 1672759.6733700782,
+     "cost": 0.0,
+     "cumulative_delta_mrr": 10186811.112697251,
+     "cumulative_cost": 802569.9333967649,
+     "net_cumulative": 9384241.179300487,
+     "roi_cumulative": 11.692739521879421
+    },
+    {
+     "month": 9,
+     "active_baseline": 579.4084285454852,
+     "active_scenario": 597.0032714511701,
+     "customers_saved": 17.594842905684914,
+     "mrr_baseline": 52879111.10633846,
+     "mrr_scenario": 54464212.54894781,
+     "delta_mrr": 1585101.4426093474,
+     "cost": 0.0,
+     "cumulative_delta_mrr": 11771912.555306599,
+     "cumulative_cost": 802569.9333967649,
+     "net_cumulative": 10969342.621909834,
+     "roi_cumulative": 13.667771698702476
+    },
+    {
+     "month": 10,
+     "active_baseline": 578.8362426799272,
+     "active_scenario": 595.5887745099593,
+     "customers_saved": 16.752531830032126,
+     "mrr_baseline": 52766968.49179774,
+     "mrr_scenario": 54276096.10939139,
+     "delta_mrr": 1509127.6175936535,
+     "cost": 0.0,
+     "cumulative_delta_mrr": 13281040.172900252,
+     "cumulative_cost": 802569.9333967649,
+     "net_cumulative": 12478470.239503488,
+     "roi_cumulative": 15.548140691852371
+    },
+    {
+     "month": 11,
+     "active_baseline": 579.8529956417073,
+     "active_scenario": 595.8266381203488,
+     "customers_saved": 15.973642478641523,
+     "mrr_baseline": 52790080.32781303,
+     "mrr_scenario": 54228962.389360085,
+     "delta_mrr": 1438882.0615470558,
+     "cost": 0.0,
+     "cumulative_delta_mrr": 14719922.234447308,
+     "cumulative_cost": 802569.9333967649,
+     "net_cumulative": 13917352.301050544,
+     "roi_cumulative": 17.34098390921187
+    },
+    {
+     "month": 12,
+     "active_baseline": 580.7060065999302,
+     "active_scenario": 595.7549444836825,
+     "customers_saved": 15.048937883752274,
+     "mrr_baseline": 52845735.030794665,
+     "mrr_scenario": 54201627.535899185,
+     "delta_mrr": 1355892.5051045194,
+     "cost": 0.0,
+     "cumulative_delta_mrr": 16075814.739551827,
+     "cumulative_cost": 802569.9333967649,
+     "net_cumulative": 15273244.806155063,
+     "roi_cumulative": 19.030422360221237
+    }
+   ],
+   "summary": {
+    "customers_saved_end": 15.048937883752274,
+    "total_delta_mrr": 16075814.739551827,
+    "total_cost": 802569.9333967649,
+    "net_gain": 15273244.806155063,
+    "roi": 19.030422360221237,
+    "break_even_month": 1
+   }
+  }
  }
 ]

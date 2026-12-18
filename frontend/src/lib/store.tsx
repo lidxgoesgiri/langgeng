@@ -34,6 +34,7 @@ export const DEFAULT_SCENARIO: ScenarioParams = {
   cost_per_customer: 3000,
   duration_months: 6,
   horizon_months: 12,
+  target_age: null,
 };
 
 const CSV_KEY = "langgeng:csv";
@@ -128,7 +129,7 @@ export function LabProvider({ children }: { children: ReactNode }) {
     const startCost = (basis: SimulationBasis) => {
       if (costFor.current === source) return;
       costFor.current = source;
-      setScenarioState((s) => ({ ...s, cost_per_customer: costScale(basis).suggested }));
+      setScenarioState((s) => ({ ...s, cost_per_customer: costScale(basis).suggested, target_age: null }));
     };
     const ctrl = new AbortController();
     const run = async () => {

@@ -8,6 +8,7 @@ import { ScenarioChart } from "@/components/results/scenario-chart";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { Button } from "@/components/ui/button";
 import { RangeField } from "@/components/ui/range-field";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { Forecast } from "@/lib/api/types";
 import { costScale, simulate } from "@/lib/engine/simulate";
 import { currencySymbol, money, moneyShort, num, pct, signed } from "@/lib/format";
@@ -49,6 +50,9 @@ export function Simulator({ forecast }: { forecast: Forecast | null }) {
   const { t, locale } = useI18n();
   const { scenario, setScenario, data } = useLab();
   const currency = data?.survival.dataset.currency ?? null;
+  // The month of life the finding points at; the intervention can reach only that month.
+  const finding = data?.survival.finding;
+  const cliff = finding && finding.type !== "stable" ? finding.month : null;
   const basis = forecast?.simulation_basis;
   const cost = useMemo(() => (basis ? costScale(basis) : null), [basis]);
   const result = useMemo(() => (basis ? simulate(basis, scenario) : null), [basis, scenario]);
@@ -88,6 +92,25 @@ export function Simulator({ forecast }: { forecast: Forecast | null }) {
         </Button>
       </header>
       <div className="grid gap-3">
+        {cliff !== null && (
+          <div className="grid gap-1.5">
+            <span id="sim-target" className="text-sm font-semibold text-ink">
+              {t("sim.target")}
+            </span>
+            <ToggleGroup
+              type="single"
+              spacing={1}
+              value={scenario.target_age ? "cliff" : "all"}
+              onValueChange={(v) => v && setScenario({ target_age: v === "cliff" ? cliff : null })}
+              aria-labelledby="sim-target"
+              className="w-fit max-w-full flex-wrap rounded-xl bg-surface-2 p-1"
+            >
+              <ToggleGroupItem value="all">{t("sim.target.all")}</ToggleGroupItem>
+              <ToggleGroupItem value="cliff">{t("sim.target.cliff", { m: cliff })}</ToggleGroupItem>
+            </ToggleGroup>
+            <p className="text-xs text-ink-3">{t(scenario.target_age ? "sim.target.hintOn" : "sim.target.hintOff", { m: cliff })}</p>
+          </div>
+        )}
         <RangeField
           label={t("sim.churn")}
           value={scenario.churn_change_pct}
@@ -177,7 +200,13 @@ export function Simulator({ forecast }: { forecast: Forecast | null }) {
           <li>{t("fc.assumption", { n: num(basis.new_per_month, locale, 1), source: sourceLabel(basis.new_per_month_source, t) })}</li>
           <li>{locale === "id" ? "Perubahan churn mengalikan hazard tiap umur selama intervensi berjalan, lalu kembali ke baseline." : "The churn change scales every age's hazard while the intervention runs, then returns to baseline."}</li>
           <li>{locale === "id" ? "Perubahan harga tidak otomatis mengubah churn; masukkan dampaknya lewat slider churn." : "A price change does not move churn by itself; enter its churn effect with the churn slider."}</li>
-          <li>{locale === "id" ? "Biaya dikenakan untuk setiap pelanggan aktif di awal tiap bulan intervensi." : "Cost is charged for every customer active at the start of each intervention month."}</li>
+          <li>
+            {scenario.target_age
+              ? t("sim.target.cost", { m: scenario.target_age })
+              : locale === "id"
+                ? "Biaya dikenakan untuk setiap pelanggan aktif di awal tiap bulan intervensi."
+                : "Cost is charged for every customer active at the start of each intervention month."}
+          </li>
         </ul>
       </details>
     </section>

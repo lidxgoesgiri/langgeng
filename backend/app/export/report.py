@@ -21,6 +21,9 @@ L = {
         "filter": "Filter segmen",
         "engine": "Mesin",
         "finding": "Temuan utama",
+        "compared": "Paket dan segmen dibandingkan (uji log-rank)",
+        "by": {"plan": "Paket", "segment": "Segmen"},
+        "oe": "churn teramati/diharapkan",
         "kpi": "Ringkasan KPI",
         "metric": "Metrik",
         "value": "Nilai",
@@ -47,6 +50,7 @@ L = {
         "churn_change": "perubahan churn",
         "price_change": "perubahan harga",
         "cost": "biaya per pelanggan per bulan",
+        "target": "hanya pelanggan di bulan ke-{m}",
         "duration": "durasi",
         "saved": "Pelanggan terselamatkan",
         "delta_mrr": "Selisih MRR",
@@ -82,6 +86,9 @@ L = {
         "filter": "Segment filter",
         "engine": "Engine",
         "finding": "Key finding",
+        "compared": "Plans and segments compared (log-rank test)",
+        "by": {"plan": "Plan", "segment": "Segment"},
+        "oe": "observed/expected churn",
         "kpi": "KPI summary",
         "metric": "Metric",
         "value": "Value",
@@ -108,6 +115,7 @@ L = {
         "churn_change": "churn change",
         "price_change": "price change",
         "cost": "cost per customer per month",
+        "target": "only customers in month {m} of their life",
         "duration": "duration",
         "saved": "Customers saved",
         "delta_mrr": "MRR difference",
@@ -175,6 +183,20 @@ def build_report(
     ]
     lines += [f"- {b}" for b in explanation["bullets"]] + [""]
 
+    tests = [r for r in (survival.get("log_rank") or {}).values() if r]
+    if tests:
+        lines += [f"## {t['compared']}", ""]
+        for r in tests:
+            groups = ", ".join(
+                f"{g['name']} {_num(g['observed'], locale)}/{_num(g['expected'], locale)}"
+                for g in r["groups"]
+            )
+            lines.append(
+                f"- {t['by'][r['by']]}: χ² = {_num(r['chi2'], locale, 1)}, df = {r['df']}, "
+                f"p = {r['p_value']:.2g} · {groups} ({t['oe']})"
+            )
+        lines.append("")
+
     median = (
         f"{k['median_lifetime_months']} {t['months']}"
         if k["median_lifetime_months"] is not None
@@ -237,8 +259,9 @@ def build_report(
             "",
             f"{t['params']}: {t['churn_change']} {_num(p['churn_change_pct'], locale, 0)}%, "
             f"{t['price_change']} {_num(p['price_change_pct'], locale, 0)}%, "
-            f"{t['cost']} {_money(p['cost_per_customer'], locale, cur)}, "
-            f"{t['duration']} {p['duration_months']} {t['months']}.",
+            f"{t['cost']} {_money(p['cost_per_customer'], locale, cur, exact=True)}, "
+            f"{t['duration']} {p['duration_months']} {t['months']}"
+            + (f", {t['target'].format(m=p['target_age'])}." if p.get("target_age") else "."),
             "",
             f"| {t['month']} | {t['saved']} | {t['delta_mrr']} | {t['net']} | {t['roi']} |",
             "|---|---:|---:|---:|---:|",
