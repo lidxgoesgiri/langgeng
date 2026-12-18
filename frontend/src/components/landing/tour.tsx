@@ -6,6 +6,7 @@ import * as m from "motion/react-m";
 import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
 
+import { ScrubHeading } from "./landing-motion";
 import { ForecastChart } from "@/components/results/forecast-chart";
 import { ButtonLink } from "@/components/ui/button";
 import type { DemoBundle } from "@/lib/api/types";
@@ -16,12 +17,8 @@ import { useI18n } from "@/lib/i18n";
 type Props = { demo: DemoBundle };
 
 function Chapter({ id, children, reverse = false }: { id: string; children: ReactNode; reverse?: boolean }) {
-  const target = useRef<HTMLElement>(null);
-  const { scrollYProgress } = useScroll({ target, offset: ["start end", "center center"] });
-  const scaleX = useTransform(scrollYProgress, [0, 1], [0, 1]);
   return (
-    <section id={id} ref={target} className={"tour-chapter " + (reverse ? "tour-reverse" : "")}>
-      <m.div aria-hidden="true" className="absolute inset-x-0 top-0 h-0.5 origin-left bg-brand" style={{ scaleX }} />
+    <section id={id} className={"tour-chapter " + (reverse ? "tour-reverse" : "")}>
       {children}
     </section>
   );
@@ -72,21 +69,21 @@ function Story({ demo }: Props) {
       <div className="lg:col-start-1 lg:row-start-1">
         <div className="tour-scene">
           <p className="tour-kicker">Kopi Pagi · {t("landing.synthetic")}</p>
-          <h2 className="tour-title">{id ? "Siapa yang masih berlangganan?" : "Who made it to month three?"}</h2>
+          <ScrubHeading>{id ? "Siapa yang masih berlangganan?" : "Who made it to month three?"}</ScrubHeading>
           <p>{id ? "Setiap titik mewakili satu pelanggan yang mulai berlangganan kopi pada Maret 2026 dan masih aktif saat bulan ketiga dimulai." : "Each dot is one coffee subscriber who joined in March 2026 and was still active when their third month began."}</p>
           <strong className="tour-stat">{total}</strong>
           <p>{id ? "pelanggan memasuki bulan ketiga." : "customers entered their third month."}</p>
         </div>
         <div className="tour-scene">
           <p className="tour-kicker">{id ? "Saat harga promo berakhir" : "When the introductory price ended"}</p>
-          <h2 className="tour-title">{id ? "Dalam satu bulan, " + lost + " orang berhenti." : lost + " left in a single month."}</h2>
+          <ScrubHeading>{id ? "Dalam satu bulan, " + lost + " orang berhenti." : lost + " left in a single month."}</ScrubHeading>
           <p>{id ? "Titik oranye menunjukkan pelanggan yang berhenti. Tingkat churn kelompok ini jauh di atas angka bulanan seluruh kedai." : "Orange dots mark the exits. This group's loss rate was much higher than the latest monthly churn rate for the whole shop."}</p>
           <strong className="tour-stat text-risk">{pct(f.hazard, locale)}</strong>
           <p>{id ? "dari pelanggan yang memasuki bulan ketiga." : "of the customers who started month three."}</p>
         </div>
         <div className="tour-scene">
           <p className="tour-kicker">{id ? "Bandingkan umur langganan yang sama" : "Compare the same subscription age"}</p>
-          <h2 className="tour-title">{id ? "Apakah ini biasa terjadi?" : "Is that normal for month three?"}</h2>
+          <ScrubHeading>{id ? "Apakah ini biasa terjadi?" : "Is that normal for month three?"}</ScrubHeading>
           <p>{id ? "Pada kelompok lain, hanya " : "Across other eligible cohorts, just "}{pct(f.comparison_hazard, locale)}{id ? " yang berhenti di bulan ketiga. Selisih ini memberi alasan untuk memeriksa promo Maret." : " left in their third month. That gap gives the owner a reason to investigate the March offer."}</p>
           <strong className="tour-stat text-brand">{num(f.ratio ?? 0, locale, 1)}×</strong>
           <p>{id ? "tingkat churn cohort lain pada umur yang sama." : "the loss rate of other cohorts at the same age."}</p>
@@ -107,7 +104,7 @@ function CohortExplorer({ demo }: Props) {
     <Chapter id="cohorts" reverse>
       <div className="tour-copy">
         <p className="tour-kicker">{id ? "Peta retensi" : "Retention heatmap"}</p>
-        <h2 className="tour-title">{id ? "Coba bulan bergabung yang berbeda." : "What if they joined a month later?"}</h2>
+        <ScrubHeading>{id ? "Coba bulan bergabung yang berbeda." : "What if they joined a month later?"}</ScrubHeading>
         <p>{id ? "Pilih satu baris untuk membandingkan enam bulan pertama. Warna yang lebih terang menunjukkan lebih sedikit pelanggan yang bertahan." : "Pick a row to compare the first six months. Lighter cells show a smaller share of subscribers remaining."}</p>
         <Link className="tour-link" href="/lab?dataset=umkm#heatmap">{t("landing.open")} <ArrowRight /></Link>
       </div>
@@ -142,7 +139,7 @@ function PlanComparison({ demo }: Props) {
     <Chapter id="plans">
       <div className="tour-copy">
         <p className="tour-kicker">{id ? "Perbandingan paket" : "Plan comparison"}</p>
-        <h2 className="tour-title">{id ? "Apa yang berbeda di bulan Maret?" : "What changed in March?"}</h2>
+        <ScrubHeading>{id ? "Apa yang berbeda di bulan Maret?" : "What changed in March?"}</ScrubHeading>
         <p>{id ? "Kopi Pagi menawarkan harga khusus selama tiga bulan. Jika pola retensi semua paket sama, kita memperkirakan " : "Kopi Pagi offered an introductory price for three months. If all plans shared the same retention pattern, we would expect about "}{num(promo.expected, locale)}{id ? " pelanggan promo berhenti. Ternyata ada " : " exits on the promo plan. The actual count was "}<strong>{promo.observed}.</strong></p>
         <p>{id ? "Paket ini hanya ditawarkan pada Maret. Periksa juga kanal akuisisi dan pesan perpanjangan sebelum menyimpulkan penyebabnya." : "Only the March cohort had this offer. Check the acquisition channel and renewal message before blaming the price change."}</p>
       </div>
@@ -184,7 +181,7 @@ function Outlook({ demo }: Props) {
       <Chapter id="projection" reverse>
         <div className="tour-copy">
           <p className="tour-kicker">{id ? "Proyeksi enam bulan" : "Six-month outlook"}</p>
-          <h2 className="tour-title">{id ? "Berapa pelanggan yang perlu dilayani?" : "How many subscribers should you plan for?"}</h2>
+          <ScrubHeading>{id ? "Berapa pelanggan yang perlu dilayani?" : "How many subscribers should you plan for?"}</ScrubHeading>
           <p>{id ? "Perkiraan pelanggan aktif pada " : "The expected active count in "}{monthLabel(last.month, locale)}{id ? " adalah " : " is "}<strong>{num(active.expected, locale)}.</strong> {id ? "Rentang di grafik membantu pemilik kedai memperkirakan kebutuhan stok jika permintaan berbeda." : "The shaded ranges help the owner plan inventory for higher or lower demand."}</p>
           <p>{id ? "Proyeksi mengasumsikan lonjakan Maret tidak berulang dan pelanggan baru datang mengikuti rata-rata tiga bulan terakhir." : "The model assumes the March spike will not recur and uses the last three months of signups to estimate new arrivals."}</p>
         </div>
@@ -208,7 +205,7 @@ function Outlook({ demo }: Props) {
       <Chapter id="accuracy">
         <div className="tour-copy">
           <p className="tour-kicker">{id ? "Uji dengan data lampau" : "Check against past results"}</p>
-          <h2 className="tour-title">{id ? "Seberapa sering prediksi meleset?" : "How often did the forecast miss?"}</h2>
+          <ScrubHeading>{id ? "Seberapa sering prediksi meleset?" : "How often did the forecast miss?"}</ScrubHeading>
           <p>{id ? "Kami mundur ke enam tanggal dalam riwayat kedai. Di setiap tanggal, mesin hanya melihat data yang sudah tersedia dan memprediksi tiga bulan berikutnya." : "We rewound the shop’s history to six different dates. At each date, the engine used only the data available then to forecast the next three months."}</p>
           <p>{id ? "Hasil uji saling tumpang tindih. Sisakan cadangan saat merencanakan stok, terutama selama promo." : "The test windows overlap. Keep a buffer when planning stock, especially during promotions."}</p>
           <Link className="tour-link" href="/limits">{t("footer.method")} <ArrowRight /></Link>
@@ -242,7 +239,7 @@ function Experiment({ demo }: Props) {
       <div className="grid items-end gap-6 lg:grid-cols-2 lg:gap-16">
         <div className="tour-copy">
           <p className="tour-kicker">{id ? "Simulasi Kopi Pagi" : "Kopi Pagi simulator"}</p>
-          <h2 className="tour-title">{id ? "Siapa yang sebaiknya mendapat penawaran?" : "Who should get the offer?"}</h2>
+          <ScrubHeading>{id ? "Siapa yang sebaiknya mendapat penawaran?" : "Who should get the offer?"}</ScrubHeading>
           <p>{id ? "Coba program selama enam bulan dengan biaya " : "Try a six-month program costing "}{exactMoney(cost, locale, demo.survival.dataset.currency)}{id ? " per pelanggan yang dijangkau per bulan. Geser untuk mengubah asumsi penurunan churn relatif." : " per customer reached each month. Adjust the assumed relative reduction in churn."}</p>
         </div>
         <label className="grid gap-3 rounded-2xl bg-surface p-5 font-semibold">
@@ -316,7 +313,7 @@ export function Questions() {
     <Chapter id="questions">
       <div className="tour-copy">
         <p className="tour-kicker">{id ? "Data dan metode" : "Data and methods"}</p>
-        <h2 className="tour-title">{id ? "Sebelum mengunggah CSV" : "Before you upload a CSV"}</h2>
+        <ScrubHeading>{id ? "Sebelum mengunggah CSV" : "Before you upload a CSV"}</ScrubHeading>
         <Link className="tour-link" href="/limits">{id ? "Pelajari batas analisis" : "Read the analysis limits"} <ArrowRight /></Link>
       </div>
       <div>
@@ -331,7 +328,7 @@ export function Questions() {
       </div>
     </Chapter>
     <section className="border-t border-line py-16 md:py-24">
-      <h2 className="tour-title max-w-3xl">{id ? "Pilih strategi untuk Kopi Pagi." : "Choose an offer for Kopi Pagi."}</h2>
+      <ScrubHeading className="tour-title max-w-3xl">{id ? "Pilih strategi untuk Kopi Pagi." : "Choose an offer for Kopi Pagi."}</ScrubHeading>
       <p className="my-6 max-w-xl text-lg text-ink-2">{id ? "Bandingkan paket promo, ubah biaya penawaran, lalu simpan laporan untuk dibahas bersama tim." : "Compare the promo plan, adjust the offer cost and take a signed report back to your team."}</p>
       <div className="flex flex-wrap gap-3">
         <ButtonLink size="lg" href="/lab?dataset=umkm">{id ? "Coba Kopi Pagi" : "Explore Kopi Pagi"} <ArrowRight /></ButtonLink>

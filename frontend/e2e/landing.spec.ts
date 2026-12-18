@@ -34,6 +34,50 @@ test("switching languages at the footer keeps every section visible in both dire
   await expect.poll(fraction).toBeLessThan(0.02);
 });
 
+test("heading words follow scroll in both directions", async ({ page }) => {
+  await expect(page.locator("h1 .scrub-word").last()).toHaveCSS("opacity", "1");
+  const title = page.locator("#plans h2");
+  const place = (fraction: number) => title.evaluate((el, f) => {
+    scrollBy({ top: el.getBoundingClientRect().top - f * innerHeight, behavior: "instant" });
+  }, fraction);
+  const opacity = () => title.locator(".scrub-word").evaluateAll(words =>
+    words.map(word => Number(getComputedStyle(word).opacity)));
+  await place(0.86);
+  await expect.poll(async () => {
+    const words = await opacity();
+    return words[0] - words[words.length - 1];
+  }).toBeGreaterThan(0.1);
+  const partial = await opacity();
+  await place(0.5);
+  await expect(title.locator(".scrub-word").last()).toHaveCSS("opacity", "1");
+  await place(0.86);
+  await expect.poll(async () => (await opacity())[0]).toBeCloseTo(partial[0], 2);
+});
+
+test("the ribbon loops seamlessly and stops with reduced motion", async ({ page }) => {
+  const ribbon = page.locator(".section-ribbon");
+  await expect(ribbon.getByRole("link")).toHaveCount(6);
+  const track = ribbon.locator(".ribbon-track");
+  const jump = await track.evaluate(el => {
+    const animation = el.getAnimations()[0];
+    animation.pause();
+    animation.currentTime = 0;
+    const start = el.children[0].getBoundingClientRect().x;
+    animation.currentTime = Number(animation.effect!.getTiming().duration) - 1;
+    return Math.abs(el.children[1].getBoundingClientRect().x - start);
+  });
+  expect(jump).toBeLessThan(0.2);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(track).toHaveCSS("animation-name", "none");
+  await expect(ribbon.locator("[aria-hidden]")).toBeHidden();
+  await expect(page.locator(".ambient-field")).toBeHidden();
+  await expect(page.getByTestId("typed-phrase")).toBeHidden();
+  await expect(page.locator("#plans .scrub-word").last()).toHaveCSS("opacity", "1");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect(track).toHaveCSS("animation-name", "ribbon-loop");
+  await expect(page.getByTestId("typed-phrase")).toHaveText("Find out when.");
+});
+
 test("the rotating title keeps the demo link in place", async ({ page }) => {
   const phrase = page.getByTestId("typed-phrase");
   const top = () => page.locator('main a[href="/lab?dataset=umkm"]').first().evaluate(el => el.getBoundingClientRect().top);
@@ -45,7 +89,8 @@ test("the rotating title keeps the demo link in place", async ({ page }) => {
 });
 
 test("explore the coffee case, change a scenario and return from the footer", async ({ page }) => {
-  await page.locator('a[href="#cohorts"]').click();
+  await page.getByRole("link", { name: /02 Cohort comparison/ }).focus();
+  await page.keyboard.press("Enter");
   const matrix = page.locator("#cohorts");
   await matrix.getByRole("button", {name: /Apr 2026/}).click();
   await expect(matrix.locator("[aria-live]")).toContainText("Apr 2026");
