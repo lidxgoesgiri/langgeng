@@ -156,13 +156,19 @@ export type BacktestPoint = {
 };
 
 export type Backtest = {
+  benchmark?: {
+    unique_months: number;
+    scored_points: number;
+    last_mape: number | null;
+    trend_mape: number | null;
+  };
   method: string;
   cutoffs: { cutoff: string; points: BacktestPoint[] }[];
   points: number;
-  mape: number;
+  mape: number | null;
   coverage_80: number;
   coverage_95: number;
-  verdict: "good" | "fair" | "poor";
+  verdict: "good" | "fair" | "poor" | null;
   calibration: "calibrated" | "overconfident" | "conservative";
   warnings: string[];
 };

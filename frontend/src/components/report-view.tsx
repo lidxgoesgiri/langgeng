@@ -142,7 +142,8 @@ export function ReportView() {
               price: `${sc.price_change_pct > 0 ? "+" : ""}${sc.price_change_pct}%`,
               cost: money(sc.cost_per_customer, locale, saved?.currency ?? null),
               duration: sc.duration_months,
-            })}
+            })}{" "}
+            {sc.target_age ? t("sim.target.cost", { m: sc.target_age }) : t("sim.target.all")}
           </p>
         )}
       </header>

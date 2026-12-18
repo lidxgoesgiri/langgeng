@@ -114,7 +114,15 @@ def build_report() -> dict:
         ).json()
         accuracy[dataset_id] = {
             k: b[k]
-            for k in ("mape", "coverage_80", "coverage_95", "verdict", "calibration", "points")
+            for k in (
+                "mape",
+                "coverage_80",
+                "coverage_95",
+                "verdict",
+                "calibration",
+                "points",
+                "benchmark",
+            )
         }
     return {
         "engine_version": ENGINE_VERSION,

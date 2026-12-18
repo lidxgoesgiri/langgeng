@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
 
 import { ScrubHeading } from "./landing-motion";
+import { ForecastEvidence, TargetBasis } from "@/components/results/forecast-evidence";
 import { ForecastChart } from "@/components/results/forecast-chart";
 import { ButtonLink } from "@/components/ui/button";
 import type { DemoBundle } from "@/lib/api/types";
@@ -207,7 +208,7 @@ function Outlook({ demo }: Props) {
           <p className="tour-kicker">{id ? "Uji dengan data lampau" : "Check against past results"}</p>
           <ScrubHeading>{id ? "Seberapa sering prediksi meleset?" : "How often did the forecast miss?"}</ScrubHeading>
           <p>{id ? "Kami mundur ke enam tanggal dalam riwayat kedai. Di setiap tanggal, mesin hanya melihat data yang sudah tersedia dan memprediksi tiga bulan berikutnya." : "We rewound the shop’s history to six different dates. At each date, the engine used only the data available then to forecast the next three months."}</p>
-          <p>{id ? "Hasil uji saling tumpang tindih. Sisakan cadangan saat merencanakan stok, terutama selama promo." : "The test windows overlap. Keep a buffer when planning stock, especially during promotions."}</p>
+          <ForecastEvidence backtest={demo.backtest} />
           <Link className="tour-link" href="/limits">{t("footer.method")} <ArrowRight /></Link>
         </div>
         <div className="tour-panel scroll-card">
@@ -242,12 +243,15 @@ function Experiment({ demo }: Props) {
           <ScrubHeading>{id ? "Siapa yang sebaiknya mendapat penawaran?" : "Who should get the offer?"}</ScrubHeading>
           <p>{id ? "Coba program selama enam bulan dengan biaya " : "Try a six-month program costing "}{exactMoney(cost, locale, demo.survival.dataset.currency)}{id ? " per pelanggan yang dijangkau per bulan. Geser untuk mengubah asumsi penurunan churn relatif." : " per customer reached each month. Adjust the assumed relative reduction in churn."}</p>
         </div>
-        <label className="scroll-card grid gap-3 rounded-2xl bg-surface p-5 font-semibold">
-          <span className="flex items-center justify-between gap-3">{t("sim.churn")}<strong className="num text-3xl">−{reduction}%</strong></span>
-          <input type="range" min="0" max="50" step="5" value={reduction} onChange={e => setReduction(Number(e.currentTarget.value))}
-            aria-label={id ? "Penurunan churn relatif" : "Relative churn reduction"} className="h-8 w-full cursor-pointer accent-brand" />
-          <span className="flex justify-between text-sm text-ink-2"><span>0%</span><span>−50%</span></span>
-        </label>
+        <div className="grid gap-3">
+          <label className="scroll-card grid gap-3 rounded-2xl bg-surface p-5 font-semibold">
+            <span className="flex items-center justify-between gap-3">{t("sim.churn")}<strong className="num text-3xl">−{reduction}%</strong></span>
+            <input type="range" min="0" max="50" step="5" value={reduction} onChange={e => setReduction(Number(e.currentTarget.value))}
+              aria-label={id ? "Penurunan churn relatif" : "Relative churn reduction"} className="h-8 w-full cursor-pointer accent-brand" />
+            <span className="flex justify-between text-sm text-ink-2"><span>0%</span><span>−50%</span></span>
+          </label>
+          <TargetBasis finding={demo.survival.finding} forecast={demo.forecast} />
+        </div>
       </div>
       <div className="mt-8 grid gap-4 md:grid-cols-2" data-testid="offers">
         {[null, demo.survival.finding.month].map(target => {
@@ -257,9 +261,11 @@ function Experiment({ demo }: Props) {
             <div className="scroll-card rounded-2xl border border-line bg-surface p-5 sm:p-7" key={target ?? "all"}>
               <p className="text-xl font-bold">{target ? t("sim.target.cliff", {m: target}) : t("sim.target.all")}</p>
               <p className="num mt-5 text-4xl font-bold tracking-tight">{money(result.net_gain)}</p>
-              <p className="mb-5 text-ink-2">{id ? "Hasil bersih setelah 12 bulan" : "Net gain after 12 months"}</p>
+              <p className="mb-5 text-ink-2">{id ? "Tambahan pendapatan setelah biaya program selama 12 bulan" : "12-month added revenue after program costs"}</p>
               <dl>
                 {[
+                  [t("sim.deltaTotal"), money(result.total_delta_mrr)],
+                  [t("sim.costTotal"), money(result.total_cost)],
                   [t("sim.saved"), num(result.customers_saved_end, locale)],
                   [t("sim.roi"), pct(result.roi, locale, 0)],
                   [t("sim.breakEven"), result.break_even_month ? t("sim.breakEvenMonth", {m:result.break_even_month}) : t("sim.breakEvenNever")],
@@ -271,8 +277,8 @@ function Experiment({ demo }: Props) {
           );
         })}
       </div>
-      <p className="mt-5 text-sm text-ink-2">{id ? "Kedua skenario memakai asumsi yang sama. Uji penawaran pada kelompok kecil sebelum mengandalkan hasil simulasi." : "Both scenarios use the same assumptions. Test the offer with a small group before relying on the simulated gain."}</p>
-      <Link href="/lab?dataset=umkm#simulator" className="tour-link mt-3">{id ? "Atur harga, biaya, dan durasi di lab" : "Adjust pricing, cost and duration in the lab"} <ArrowRight /></Link>
+      <p className="mt-5 text-sm text-ink-2">{t("sim.scope")} {id ? "Uji penawaran pada kelompok kecil terlebih dahulu." : "Test the offer with a small group first."}</p>
+      <Link href={`/lab?dataset=umkm&reduction=${reduction}#simulator`} className="tour-link mt-3">{id ? "Atur harga, biaya, dan durasi di lab" : "Adjust pricing, cost and duration in the lab"} <ArrowRight /></Link>
     </section>
   );
 }

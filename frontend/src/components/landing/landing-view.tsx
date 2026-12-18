@@ -83,7 +83,7 @@ function Headline() {
   return (
     <div>
       <p className="text-xs font-bold uppercase tracking-wider text-brand sm:text-sm">{t("landing.eyebrow")}</p>
-      <ScrubHeading as="h1" className="mt-1 text-[clamp(1.875rem,8.4vw,3.25rem)] leading-[1.08] font-bold tracking-tight lg:text-[clamp(2.45rem,4vw,3.25rem)]"
+      <ScrubHeading as="h1" className="mt-1 text-balance text-[clamp(1.875rem,8.4vw,3.25rem)] leading-[1.08] font-bold tracking-tight lg:text-[clamp(2.45rem,4vw,3.25rem)]"
         suffix={<>
           <span className="sr-only">{" "}{phrases.map((key) => t(key)).join(" ")}</span>
           <Typewriter key={locale} />

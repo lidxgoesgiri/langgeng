@@ -4,6 +4,7 @@ import { RotateCcw } from "lucide-react";
 import { useEffect, useMemo, useRef, type ReactNode } from "react";
 
 import { LegendItem } from "@/components/results/chart-card";
+import { TargetBasis } from "@/components/results/forecast-evidence";
 import { ScenarioChart } from "@/components/results/scenario-chart";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { Button } from "@/components/ui/button";
@@ -110,6 +111,7 @@ export function Simulator({ forecast }: { forecast: Forecast | null }) {
               <ToggleGroupItem value="cliff">{t("sim.target.cliff", { m: cliff })}</ToggleGroupItem>
             </ToggleGroup>
             <p className="text-xs text-ink-3">{t(scenario.target_age ? "sim.target.hintOn" : "sim.target.hintOff", { m: cliff })}</p>
+            {finding && <TargetBasis finding={finding} forecast={forecast} />}
             {all && (
               <p className="text-sm text-ink-2" data-testid="all-comparison">
                 {t("sim.compare", {
@@ -141,6 +143,7 @@ export function Simulator({ forecast }: { forecast: Forecast | null }) {
         />
         <RangeField
           label={t("sim.price")}
+          hint={t("sim.priceScope")}
           value={scenario.price_change_pct}
           min={-30}
           max={50}
@@ -170,7 +173,10 @@ export function Simulator({ forecast }: { forecast: Forecast | null }) {
           onChange={(v) => setScenario({ duration_months: v })}
         />
       </div>
+      <p className="text-sm text-ink-2">{t("sim.scope")}</p>
       <div className="grid grid-cols-2 gap-2" aria-live="polite">
+        <Stat label={t("sim.deltaTotal")} value={moneyShort(s.total_delta_mrr, locale, currency)} />
+        <Stat label={t("sim.costTotal")} value={moneyShort(s.total_cost, locale, currency)} />
         <Stat testId="sim-saved" label={t("sim.saved")} value={signed(saved, locale)} note={t("sim.savedNote")} tone={saved > 0.5 ? "good" : saved < -0.5 ? "bad" : undefined}>
           <AnimatedNumber value={saved} format={(v) => signed(v, locale)} duration={RESULT_TWEEN} />
         </Stat>
@@ -209,7 +215,7 @@ export function Simulator({ forecast }: { forecast: Forecast | null }) {
         <summary className="min-h-11 cursor-pointer content-center font-semibold text-ink">{t("sim.assumptions")}</summary>
         <ul className="mt-1 list-disc space-y-1 pl-5">
           <li>{t("fc.assumption", { n: num(basis.new_per_month, locale, 1), source: sourceLabel(basis.new_per_month_source, t) })}</li>
-          <li>{locale === "id" ? "Perubahan churn mengalikan hazard tiap umur selama intervensi berjalan, lalu kembali ke baseline." : "The churn change scales every age's hazard while the intervention runs, then returns to baseline."}</li>
+          <li>{locale === "id" ? "Perubahan churn hanya berlaku pada sasaran selama program berjalan. Setelah itu, tingkat churn kembali ke nilai awal." : "The assumed change applies only to eligible customers during the program. Churn rates then return to baseline."}</li>
           <li>{locale === "id" ? "Perubahan harga tidak otomatis mengubah churn; masukkan dampaknya lewat slider churn." : "A price change does not move churn by itself; enter its churn effect with the churn slider."}</li>
           <li>
             {scenario.target_age

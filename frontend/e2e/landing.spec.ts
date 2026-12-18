@@ -3,7 +3,68 @@ import { expect, test } from "@playwright/test";
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("langgeng-locale", "en"));
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("See who will leave");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("See when customers leave");
+});
+
+for (const lang of ["en", "id"]) {
+  test(`landing links focus the requested lab panel and carry the offer (${lang})`, async ({ page }) => {
+    for (const [link, target] of [
+      [".hero-card a", "simulator"],
+      ["#cohorts .tour-link", "heatmap"],
+      ["#experiment .tour-link", "simulator"],
+    ] as const) {
+      if (lang === "id") await page.getByRole("button", { name: "Bahasa Indonesia", exact: true }).click();
+      if (link.startsWith("#experiment")) await page.locator("#experiment input").press("ArrowRight");
+      await page.locator(link).click();
+      const panel = page.locator("#" + target);
+      await expect(panel).toBeFocused();
+      await expect(panel.getByRole("heading").first()).toBeInViewport();
+      await expect(page.locator("html")).toHaveAttribute("lang", lang);
+      if (link.startsWith("#experiment")) {
+        const decimal = lang === "id" ? "," : ".";
+        await expect(panel.getByTestId("target-basis")).toContainText(`4${decimal}48%`);
+        await expect(panel.getByTestId("target-basis")).toContainText(`39${decimal}9%`);
+        const evidence = page.locator("#forecast").getByTestId("forecast-evidence");
+        for (const value of ["5.48%", "7.51%", "8.84%", "67%", "89%"]) {
+          await expect(evidence).toContainText(value.replace(".", decimal));
+        }
+        const slider = panel.getByRole("slider").first();
+        await expect(slider).toHaveAttribute("aria-valuenow", "-25");
+        await slider.press("ArrowRight");
+        await expect(slider).toHaveAttribute("aria-valuenow", "-24");
+      } else {
+        await page.goto("/");
+        await expect(page.locator(".hero-card")).toBeVisible();
+      }
+    }
+  });
+}
+
+test("baseline context follows the selected demo and rejects an invalid offer", async ({ page }) => {
+  await page.goto("/lab?dataset=umkm&reduction=75#simulator");
+  const panel = page.locator("#simulator");
+  await expect(panel.getByRole("slider").first()).toHaveAttribute("aria-valuenow", "-20");
+  await expect(panel).toContainText("Other operating costs and margins are excluded");
+  await page.goto("/lab?dataset=komunitas#simulator");
+  await expect(panel.getByTestId("target-basis")).toContainText("pooled data");
+  await expect(panel.getByTestId("target-basis")).toContainText("29.66%");
+  await page.goto("/lab?dataset=saas#simulator");
+  await expect(panel).toBeVisible();
+  await expect(panel.getByTestId("target-basis")).toHaveCount(0);
+  await expect(page.getByTestId("forecast-evidence")).toContainText("0.78%");
+});
+
+test("compare the two community offers under a fixed budget", async ({ page }) => {
+  await page.goto("/lab?dataset=komunitas#simulator");
+  const panel = page.locator("#simulator");
+  const cost = panel.getByText("Total program cost", { exact: true }).locator("..");
+  await expect(cost).toContainText("9.7M");
+  await panel.getByText("Month 2 only", { exact: true }).click();
+  await expect(cost).toContainText("749K");
+  await expect(panel.getByTestId("all-comparison")).toContainText("27.4M");
+  await expect(panel).toContainText("10.0M");
+  await expect(panel).toContainText("1,331%");
+  await expect(page.getByTestId("forecast-evidence")).toContainText("50%");
 });
 
 test("switching languages at the footer keeps every section visible in both directions", async ({ page }) => {
@@ -105,15 +166,15 @@ test("the ribbon loops seamlessly and stops with reduced motion", async ({ page 
   await expect(page.locator("#plans .scrub-word").last()).toHaveCSS("opacity", "1");
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await expect(track).toHaveCSS("animation-name", "ribbon-loop");
-  await expect(page.getByTestId("typed-phrase")).toHaveText("Find out when.");
+  await expect(page.getByTestId("typed-phrase")).toHaveText("Compare cohorts.");
 });
 
 test("the rotating title keeps the demo link in place", async ({ page }) => {
   const phrase = page.getByTestId("typed-phrase");
   const top = () => page.locator('main a[href="/lab?dataset=umkm"]').first().evaluate(el => el.getBoundingClientRect().top);
-  await expect(phrase).toHaveText("Find out when.");
+  await expect(phrase).toHaveText("Compare cohorts.");
   const start = await top();
-  await expect(phrase).not.toHaveText("Find out when.");
+  await expect(phrase).not.toHaveText("Compare cohorts.");
   await expect(phrase).toHaveText("Estimate the loss.", { timeout: 8000 });
   expect(await top()).toBeCloseTo(start, 0);
 });

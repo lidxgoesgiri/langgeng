@@ -50,11 +50,19 @@ L = {
         "churn_change": "perubahan churn",
         "price_change": "perubahan harga",
         "cost": "biaya per pelanggan per bulan",
-        "target": "hanya pelanggan di bulan ke-{m}",
+        "target": "perubahan churn dan biaya hanya pada bulan langganan ke-{m}",
         "duration": "durasi",
         "saved": "Pelanggan terselamatkan",
         "delta_mrr": "Selisih MRR",
-        "net": "Net kumulatif",
+        "delta_total": "Tambahan pendapatan",
+        "program_cost": "Total biaya program",
+        "net": "Tambahan pendapatan kumulatif setelah biaya program",
+        "scope": "Dampak penawaran adalah asumsi. Perubahan harga berlaku untuk semua pelanggan sepanjang proyeksi. ROI dan impas memakai tambahan pendapatan dikurangi biaya program, tanpa memperhitungkan margin atau biaya operasional lainnya.",
+        "excluded": "Bulan langganan ke-{age}: churn kelompok {cohort} mencapai {observed}. Simulasi memakai {base}% karena lonjakan ini diasumsikan tidak berulang.",
+        "shared": "Lonjakan pada bulan langganan ke-{age} terlihat pada data gabungan. Simulasi tetap memakai tingkat dasar {base}%.",
+        "comparison": "MAPE pembanding pada titik yang sama: nilai terakhir {last}, tren tiga bulan {trend}.",
+        "horizon": "Uji 1–3 bulan mencakup {months} bulan kalender unik. Jendela uji dapat tumpang tindih. Uji ini tidak memvalidasi bulan berikutnya atau ROI.",
+        "no_mape": "MAPE tidak tersedia karena semua nilai aktual nol.",
         "roi": "ROI kumulatif",
         "break_even": "Bulan impas",
         "never": "tidak tercapai dalam horizon",
@@ -115,11 +123,19 @@ L = {
         "churn_change": "churn change",
         "price_change": "price change",
         "cost": "cost per customer per month",
-        "target": "only customers in month {m} of their life",
+        "target": "churn change and cost only in subscription month {m}",
         "duration": "duration",
         "saved": "Customers saved",
         "delta_mrr": "MRR difference",
-        "net": "Cumulative net",
+        "delta_total": "Added revenue",
+        "program_cost": "Total program cost",
+        "net": "Cumulative added revenue after program costs",
+        "scope": "The offer effect is assumed. Price changes apply to all customers throughout the forecast. ROI and break-even use added revenue less program costs, before margins and other operating expenses.",
+        "excluded": "In subscription month {age}, the {cohort} cohort lost {observed}. The simulation uses {base}% because it assumes this spike will not recur.",
+        "shared": "The spike in subscription month {age} appears in the pooled data. The simulation retains a baseline rate of {base}%.",
+        "comparison": "Baseline MAPE on the same points: last count {last}, three-month trend {trend}.",
+        "horizon": "The 1–3 month test spans {months} distinct calendar months. Test windows can overlap. This does not validate later months or ROI.",
+        "no_mape": "MAPE is unavailable because all actual counts are zero.",
         "roi": "Cumulative ROI",
         "break_even": "Break-even month",
         "never": "not reached within the horizon",
@@ -263,9 +279,27 @@ def build_report(
         break_even = (
             str(be) if be is not None else (t["no_cost"] if s["total_cost"] == 0 else t["never"])
         )
+        lines += [f"## {t['scenario']}", "", t["scope"], ""]
+        finding = survival["finding"]
+        age = finding["month"]
+        if forecast and age:
+            basis = forecast["simulation_basis"]
+            rates = basis["hazard"]
+            base = rates[age] if age < len(rates) else basis["tail_hazard"]
+            excluded = forecast["assumptions"]["excluded_cohort_cells"]
+            if {"cohort": finding["cohort"], "month": age} in excluded:
+                lines += [
+                    t["excluded"].format(
+                        age=age,
+                        cohort=month_label(finding["cohort"], locale),
+                        observed=_pct(finding["hazard"], locale),
+                        base=_num(base * 100, locale, 2),
+                    ),
+                    "",
+                ]
+            elif finding["type"] == "age_spike":
+                lines += [t["shared"].format(age=age, base=_num(base * 100, locale, 2)), ""]
         lines += [
-            f"## {t['scenario']}",
-            "",
             f"{t['params']}: {t['churn_change']} {_num(p['churn_change_pct'], locale, 0)}%, "
             f"{t['price_change']} {_num(p['price_change_pct'], locale, 0)}%, "
             f"{t['cost']} {_money(p['cost_per_customer'], locale, cur, exact=True)}, "
@@ -281,13 +315,32 @@ def build_report(
                 f"| {month_label(row['label'], locale)} | {_num(row['customers_saved'], locale, 1)} | "
                 f"{_money(row['delta_mrr'], locale, cur)} | {_money(row['net_cumulative'], locale, cur)} | {roi} |"
             )
-        lines += ["", f"- {t['break_even']}: {break_even}", ""]
+        lines += [
+            "",
+            f"- {t['delta_total']}: {_money(s['total_delta_mrr'], locale, cur)}",
+            f"- {t['program_cost']}: {_money(s['total_cost'], locale, cur)}",
+            f"- {t['net']}: {_money(s['net_gain'], locale, cur)}",
+            f"- {t['break_even']}: {break_even}",
+            "",
+        ]
 
     lines += [f"## {t['backtest']}", ""]
     if backtest:
+        benchmark = backtest["benchmark"]
+        if benchmark["scored_points"]:
+            lines += [
+                f"- MAPE: {_pct(backtest['mape'], locale)} ({t['verdict'][backtest['verdict']]}), "
+                f"{benchmark['scored_points']} {t['points']}",
+                "- "
+                + t["comparison"].format(
+                    last=_pct(benchmark["last_mape"], locale),
+                    trend=_pct(benchmark["trend_mape"], locale),
+                ),
+            ]
+        else:
+            lines.append("- " + t["no_mape"])
         lines += [
-            f"- MAPE: {_pct(backtest['mape'], locale)} ({t['verdict'][backtest['verdict']]}), "
-            f"{backtest['points']} {t['points']}",
+            "- " + t["horizon"].format(months=benchmark["unique_months"]),
             f"- {t['coverage']}: {_pct(backtest['coverage_80'], locale)} ({t['calibration'][backtest['calibration']]})",
             f"- {t['coverage95']}: {_pct(backtest['coverage_95'], locale)}",
             "",
