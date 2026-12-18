@@ -8,6 +8,7 @@ pnpm dev                  # http://localhost:3000, expects the API at NEXT_PUBLI
 pnpm build && pnpm start  # static export in out/, served by e2e/serve.mjs
 pnpm test                 # simulator parity with the Python engine
 pnpm test:e2e             # Playwright golden path, CSV upload, i18n and axe checks (build first)
+pnpm test:live            # golden path against the deployed app (set LIVE_URL to override)
 pnpm sync:demo            # copy demo analyses, parity cases and eval summary from ../backend
 ```
 
