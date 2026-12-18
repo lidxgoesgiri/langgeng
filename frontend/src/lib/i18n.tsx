@@ -14,7 +14,7 @@ const en = {
   "toggle.lang": "Bahasa Indonesia",
   "toggle.langShort": "ID",
   "toggle.theme": "Switch color theme",
-  "footer.line": "Langgeng is a retention lab for small subscription businesses. Numbers come from a deterministic engine; demo datasets are synthetic.",
+  "footer.line": "Demo data is synthetic. Uploaded CSVs stay in your tab’s session and are processed in memory on the server.",
   "footer.method": "Method and limits",
 
   "landing.csvExample": "Sample CSV",
@@ -346,7 +346,7 @@ const id: Record<Key, string> = {
   "toggle.lang": "English",
   "toggle.langShort": "EN",
   "toggle.theme": "Ganti tema warna",
-  "footer.line": "Langgeng adalah lab retensi untuk bisnis langganan kecil. Angka berasal dari mesin deterministik; dataset contoh bersifat sintetis.",
+  "footer.line": "Data contoh bersifat sintetis. CSV unggahan tersimpan di sesi tab Anda dan diproses di memori server.",
   "footer.method": "Metode dan batasan",
 
   "landing.csvExample": "Contoh CSV",

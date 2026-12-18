@@ -86,7 +86,7 @@ The explanation panel uses Claude through the Anthropic API (`claude-opus-5-5` b
 | Backend unit, property (Hypothesis) and contract tests | `cd backend && uv run pytest` | 113 passed |
 | Eval cases: healthy business, leaking cohort, age cliff, dirty data, too little history, small cohort | `cd backend && uv run python cmd/eval.py` | 6/6 pass |
 | Browser simulator equals the Python engine, bit for bit, including a targeted scenario. Also tests request size, HTTP 413 and cancellation | `cd frontend && pnpm test` | 11 passed |
-| Golden path (including the report on a phone-width screen and the tamper test), messy CSV upload, language switching, scroll progress and headline stability. Tests include axe WCAG 2.2 AA (0 serious/critical) on `/`, `/lab`, `/limits`, a generated `/report` and the upload dialog, desktop and mobile, light and dark | `cd frontend && pnpm build && pnpm test:e2e` | 32 passed |
+| Golden path (including the report on a phone-width screen and the tamper test), messy CSV upload, language switching, scroll progress, typewriter stability and the interactive coffee walkthrough. Tests include axe WCAG 2.2 AA (0 serious/critical) on `/`, `/lab`, `/limits`, a generated `/report` and the upload dialog, desktop and mobile, light and dark | `cd frontend && pnpm build && pnpm test:e2e` | 34 passed |
 | Golden path, messy CSV upload and language switch against the deployed app, desktop and mobile | `cd frontend && pnpm test:live` | 8 passed (19 Dec 2026, WIB) |
 | Lint and types | `uv run ruff check .` · `pnpm lint` · `pnpm typecheck` | clean |
 

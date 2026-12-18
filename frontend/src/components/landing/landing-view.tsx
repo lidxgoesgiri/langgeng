@@ -6,15 +6,19 @@ import * as m from "motion/react-m";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
+import { Questions, Tour } from "./tour";
 import { UploadFlow } from "@/components/lab/upload-flow";
 import { SurvivalChart } from "@/components/results/survival-chart";
 import { ButtonLink } from "@/components/ui/button";
 import { health } from "@/lib/api/client";
 import type { DemoBundle } from "@/lib/api/types";
-import { DEMO_IDS, loadDemo } from "@/lib/demo";
+import { DEMO_IDS } from "@/lib/demo";
+import coffee from "@/lib/demo/data/umkm.json";
 import previews from "@/lib/demo/data/previews.json";
 import { moneyShort, monthLabel, num, pct } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+
+const demo = coffee as DemoBundle;
 
 const CARDS = {
   umkm: { name: "Kopi Pagi", kind: { en: "Small-business subscription", id: "UMKM langganan" }, desc: { en: "Coffee-bean subscription. A March promo cohort leaks when its 3-month price ends.", id: "Langganan biji kopi. Cohort promo Maret bocor saat harga 3 bulannya berakhir." } },
@@ -29,32 +33,45 @@ const steps = [
   { icon: SlidersHorizontal, title: "landing.how3Title", body: "landing.how3" },
 ] as const;
 
-function Headline() {
+function Typewriter() {
   const { t } = useI18n();
   const [index, setIndex] = useState(0);
+  const [count, setCount] = useState(0);
+  const [erasing, setErasing] = useState(false);
+  const text = t(phrases[index]);
   useEffect(() => {
-    const timer = window.setInterval(() => {
-      if (!document.hidden) setIndex((i) => (i + 1) % phrases.length);
-    }, 3600);
-    return () => window.clearInterval(timer);
-  }, []);
+    const complete = count === text.length;
+    const timer = window.setTimeout(() => {
+      if (!erasing && complete) setErasing(true);
+      else if (erasing && count === 0) {
+        setIndex((i) => (i + 1) % phrases.length);
+        setErasing(false);
+      } else setCount(count + (erasing ? -1 : 1));
+    }, erasing ? (count ? 36 : 140) : complete ? 1900 : 74);
+    return () => window.clearTimeout(timer);
+  }, [count, erasing, text]);
 
+  return (
+    <span aria-hidden="true" className="grid py-1 text-brand">
+      {phrases.map((key) => (
+        <span key={key} className="invisible col-start-1 row-start-1">{t(key)}<span className="inline-block w-[.12em]" /></span>
+      ))}
+      <span data-testid="typed-phrase" className="col-start-1 row-start-1">
+        {text.slice(0, count)}<span className="typing-caret" />
+      </span>
+    </span>
+  );
+}
+
+function Headline() {
+  const { t, locale } = useI18n();
   return (
     <div>
       <p className="text-xs font-bold uppercase tracking-wider text-brand sm:text-sm">{t("landing.eyebrow")}</p>
       <h1 className="mt-1 text-[clamp(1.875rem,8.4vw,3.25rem)] leading-[1.08] font-bold tracking-tight lg:text-[clamp(2.45rem,4vw,3.25rem)]">
         {t("landing.title")}{" "}
         <span className="sr-only">{phrases.map((key) => t(key)).join(" ")}</span>
-        {/* Stacking all phrases reserves space for the longest translation. */}
-        <span aria-hidden="true" className="grid overflow-clip py-1 text-brand">
-          {phrases.map((key, i) => (
-            <m.span key={key} initial={false} className="col-start-1 row-start-1 text-balance"
-              animate={{ opacity: i === index ? 1 : 0, y: i === index ? "0%" : i === (index + 1) % phrases.length ? "105%" : "-105%" }}
-              transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}>
-              {t(key)}
-            </m.span>
-          ))}
-        </span>
+        <Typewriter key={locale} />
       </h1>
     </div>
   );
@@ -89,26 +106,24 @@ export function LandingView() {
   const { t, locale } = useI18n();
   const reduce = useReducedMotion();
   const { scrollYProgress } = useScroll({ trackContentSize: true });
-  const heroY = useTransform(scrollYProgress, [0, 0.42], [0, 18]);
+  const heroY = useTransform(scrollYProgress, [0, 0.1], [0, 18]);
   const upload = useRef<HTMLElement>(null);
   const { scrollYProgress: uploadProgress } = useScroll({ target: upload, offset: ["start end", "center center"] });
   const uploadY = useTransform(uploadProgress, [0, 1], [26, 0]);
   const stepsProgress = useTransform(scrollYProgress, [0.65, 1], [0, 1]);
-  const [demo, setDemo] = useState<DemoBundle | null>(null);
   useEffect(() => {
-    void loadDemo("umkm").then(setDemo);
     // Wake the serverless API while the visitor reads, so the lab's first live call is not a cold start.
     void health();
   }, []);
-  const finding = demo?.survival.finding;
-  const kpis = demo?.survival.kpis;
+  const finding = demo.survival.finding;
+  const kpis = demo.survival.kpis;
   return (
-    <div className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 py-5 sm:gap-10 sm:px-6 sm:py-8">
+    <div className="mx-auto grid max-w-7xl grid-cols-1 px-4 sm:px-6">
       {!reduce && <m.div aria-hidden="true" data-testid="scroll-progress"
         className="pointer-events-none fixed inset-x-0 top-16 z-40 h-0.5 origin-left bg-brand"
         style={{ scaleX: scrollYProgress }} />}
-      <section className="grid grid-cols-1 items-center gap-5 lg:grid-cols-[1fr_1.1fr] lg:gap-10">
-        <div className="grid gap-4">
+      <section className="grid grid-cols-1 items-center gap-8 py-12 lg:min-h-[min(82svh,820px)] lg:grid-cols-[1fr_1.1fr] lg:gap-10">
+        <div className="grid gap-6">
           <Headline />
           <p className="max-w-xl text-base text-ink-2 sm:text-lg">{t("landing.sub")}</p>
           <div className="flex flex-wrap gap-2">
@@ -123,13 +138,13 @@ export function LandingView() {
             <p className="mb-2 text-xs font-semibold text-ink-2">Kopi Pagi · {t("landing.synthetic")} · {monthLabel(previews.umkm.end, locale)}</p>
             <dl className="grid grid-cols-[1fr_1fr_1.35fr] gap-2">
               {([
-                ["kpi.active", kpis && num(kpis.active_customers, locale)],
-                ["kpi.churn", kpis && pct(kpis.monthly_churn_rate, locale)],
-                ["kpi.atRisk", kpis && moneyShort(kpis.mrr_at_risk, locale, demo?.survival.dataset.currency ?? null)],
+                ["kpi.active", num(kpis.active_customers, locale)],
+                ["kpi.churn", pct(kpis.monthly_churn_rate, locale)],
+                ["kpi.atRisk", moneyShort(kpis.mrr_at_risk, locale, demo.survival.dataset.currency ?? null)],
               ] as const).map(([key, value]) => (
                 <div key={key} className="flex flex-col-reverse justify-end">
                   <dt className="text-xs text-ink-2 sm:text-sm">{t(key)}</dt>
-                  <dd className="num text-xl leading-tight font-bold sm:text-2xl">{value ?? "–"}</dd>
+                  <dd className="num text-xl leading-tight font-bold sm:text-2xl">{value}</dd>
                 </div>
               ))}
             </dl>
@@ -139,26 +154,38 @@ export function LandingView() {
           <div className="flex flex-wrap items-center gap-x-2 rounded-xl bg-risk-soft px-3 py-2">
             <span aria-hidden className="size-2.5 shrink-0 rounded-full bg-risk" />
             <p className="num min-w-44 flex-1 text-sm font-semibold sm:text-base">
-              {finding ? t("landing.heroBanner", { pct: pct(finding.hazard, locale), lost: finding.lost_customers, total: finding.at_risk }) : t("landing.heroCaption")}
+              {t("landing.heroBanner", { pct: pct(finding.hazard, locale), lost: finding.lost_customers, total: finding.at_risk })}
             </p>
             <Link href="/lab?dataset=umkm#simulator" className="min-h-11 content-center text-sm font-semibold text-brand underline-offset-4 hover:underline">
               {t("landing.heroBannerAction")}
             </Link>
           </div>
           <div aria-label={t("landing.heroCaption")} role="img">
-            {demo && finding ? (
-              <SurvivalChart cohorts={demo.survival.cohorts} highlight="2026-03" finding={finding} height={240} compact />
-            ) : (
-              <div className="skeleton h-[240px]" />
-            )}
+            <SurvivalChart cohorts={demo.survival.cohorts} highlight={finding.cohort} finding={finding} height={288} compact />
           </div>
           <figcaption className="text-xs text-ink-3">{t("landing.heroCaption")}</figcaption>
         </m.figure>
       </section>
 
-      <section aria-labelledby="examples" className="grid gap-4">
+      <nav aria-label={locale === "id" ? "Jelajahi analisis" : "Explore the analysis"} className="flex flex-wrap justify-between gap-x-4 border-y border-line py-3">
+        {[
+          ["story", locale === "id" ? "Pelanggan yang pergi" : "Customer losses"],
+          ["cohorts", locale === "id" ? "Perbandingan cohort" : "Cohort comparison"],
+          ["projection", t("fc.expected")],
+          ["experiment", locale === "id" ? "Simulasi" : "Simulation"],
+          ["examples", locale === "id" ? "Data contoh" : "Examples"],
+          ["upload", "CSV"],
+        ].map(([id, label], i) => (
+          <a key={id} href={"#" + id} className="inline-flex min-h-11 items-center gap-2 font-semibold hover:text-brand">
+            <span className="num text-xs text-brand">0{i + 1}</span>{label}
+          </a>
+        ))}
+      </nav>
+      <Tour demo={demo} />
+
+      <section aria-labelledby="examples" className="grid gap-8 border-t border-line py-16 lg:py-24">
         <div>
-          <h2 id="examples" className="text-2xl font-bold tracking-tight">{t("landing.datasetsTitle")}</h2>
+          <h2 id="examples" className="tour-title mb-4">{t("landing.datasetsTitle")}</h2>
           <p className="text-ink-2">{t("landing.datasetsSub")}</p>
         </div>
         <ul className="grid grid-cols-1 gap-3 md:grid-cols-3">
@@ -186,9 +213,9 @@ export function LandingView() {
         </ul>
       </section>
 
-      <section ref={upload} id="upload" aria-labelledby="upload-title" className="grid grid-cols-1 gap-5 border-t border-line pt-7 lg:grid-cols-[1fr_1.2fr] lg:items-center">
+      <section ref={upload} id="upload" aria-labelledby="upload-title" className="grid grid-cols-1 gap-5 border-t border-line py-16 lg:py-24 lg:grid-cols-[1fr_1.2fr] lg:items-center">
         <div className="grid min-w-0 grid-cols-1 gap-2">
-          <h2 id="upload-title" className="text-2xl font-bold tracking-tight">
+          <h2 id="upload-title" className="tour-title mb-4">
             {t("landing.uploadTitle")}
           </h2>
           <p className="text-ink-2">{t("landing.uploadSub")}</p>
@@ -203,7 +230,7 @@ export function LandingView() {
         <m.div className="min-w-0" style={{ y: reduce ? 0 : uploadY }}><UploadFlow /></m.div>
       </section>
 
-      <section className="relative grid gap-5 border-t border-line pt-6 md:grid-cols-3">
+      <section className="relative grid gap-5 border-t border-line py-12 md:grid-cols-3">
         {!reduce && <m.div aria-hidden="true" className="absolute inset-x-0 -top-px h-0.5 origin-left bg-brand" style={{ scaleX: stepsProgress }} />}
         {steps.map(({ icon: Icon, title, body }) => (
           <div key={title} className="grid grid-cols-[auto_1fr] content-start gap-x-3 gap-y-1">
@@ -213,6 +240,7 @@ export function LandingView() {
           </div>
         ))}
       </section>
+      <Questions />
     </div>
   );
 }

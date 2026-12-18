@@ -35,10 +35,28 @@ test("switching languages at the footer keeps every section visible in both dire
 });
 
 test("the rotating title keeps the demo link in place", async ({ page }) => {
-  const phrases = page.locator('h1 [aria-hidden="true"] > span');
-  await expect(phrases).toHaveCount(3);
+  const phrase = page.getByTestId("typed-phrase");
   const top = () => page.locator('main a[href="/lab?dataset=umkm"]').first().evaluate(el => el.getBoundingClientRect().top);
+  await expect(phrase).toHaveText("Find out when.");
   const start = await top();
-  await expect(phrases.nth(1)).toHaveCSS("opacity", "1", { timeout: 8000 });
+  await expect(phrase).not.toHaveText("Find out when.");
+  await expect(phrase).toHaveText("Estimate the loss.", { timeout: 8000 });
   expect(await top()).toBeCloseTo(start, 0);
+});
+
+test("explore the coffee case, change a scenario and return from the footer", async ({ page }) => {
+  await page.locator('a[href="#cohorts"]').click();
+  const matrix = page.locator("#cohorts");
+  await matrix.getByRole("button", {name: /Apr 2026/}).click();
+  await expect(matrix.locator("[aria-live]")).toContainText("Apr 2026");
+  await page.getByRole("button", {name: "95%", exact: true}).click();
+  await expect(page.locator("#accuracy")).toContainText("16 / 18");
+  const offers = page.getByTestId("offers");
+  const before = await offers.innerText();
+  await page.locator("#experiment input").press("ArrowRight");
+  await expect(offers).not.toHaveText(before);
+  await page.locator("summary").first().click();
+  await expect(page.locator("details").first()).toHaveAttribute("open", "");
+  await page.locator("footer").getByRole("link", {name: "Back to top"}).click();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(5);
 });
