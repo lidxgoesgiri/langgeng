@@ -81,7 +81,7 @@ function SurvivalCard({ survival }: { survival: Survival }) {
       summary={t("surv.summary")}
       legend={
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <LegendItem color="var(--accent)" label={`${monthLabel(highlight, locale)} (${t("surv.highlight").toLowerCase()})`} />
+          <LegendItem color="var(--brand)" label={`${monthLabel(highlight, locale)} (${t("surv.highlight").toLowerCase()})`} />
           <LegendItem color="var(--muted-series)" label={t("surv.others")} />
           <label className="ml-auto flex items-center gap-2 text-sm text-ink-2">
             {t("surv.pick")}
@@ -194,7 +194,7 @@ function ForecastCard() {
       legend={
         <div className="flex flex-wrap gap-x-4 gap-y-1">
           <LegendItem color="var(--ink)" label={t("fc.history")} />
-          <LegendItem color="var(--accent)" label={t("fc.expected")} dashed />
+          <LegendItem color="var(--brand)" label={t("fc.expected")} dashed />
           <LegendItem color="var(--band-50)" label={t("fc.band", { p: 50 })} band />
           <LegendItem color="var(--band-80)" label={t("fc.band", { p: 80 })} band />
           <LegendItem color="var(--band-95)" label={t("fc.band", { p: 95 })} band />
@@ -246,7 +246,7 @@ function LabBody() {
             <RefreshCw />
             {t("lab.retry")}
           </Button>
-          <ButtonLink href="/lab?dataset=umkm" variant="secondary">
+          <ButtonLink href="/lab?dataset=umkm" variant="outline">
             {t("lab.emptyCta")}
           </ButtonLink>
         </div>
@@ -262,7 +262,7 @@ function LabBody() {
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface-2 px-4 py-2 text-sm" role="status">
           <WifiOff aria-hidden className="size-4 text-ink-3" />
           <span className="flex-1">{offline ? t("lab.offline") : t(`err.${error?.code}` as MessageKey, { missing: "" })}</span>
-          <Button variant="secondary" onClick={retry}>
+          <Button variant="outline" onClick={retry}>
             {t("lab.retry")}
           </Button>
         </div>
@@ -273,7 +273,8 @@ function LabBody() {
           {t("lab.refreshing")}
         </p>
       )}
-      <AttentionBanner finding={survival.finding} />
+      {/* keyed so the banner re-enters when another dataset or segment filter changes the finding */}
+      <AttentionBanner key={`${survival.finding.type}-${survival.finding.cohort ?? ""}-${survival.finding.month ?? ""}`} finding={survival.finding} />
       <KpiStrip kpis={survival.kpis} forecast={data.forecast} analysisDate={survival.analysis_date} />
       <a href="#heatmap" className="sr-only focus:not-sr-only">
         {t("nav.skipData")}

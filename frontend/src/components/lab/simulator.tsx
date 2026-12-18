@@ -1,7 +1,7 @@
 "use client";
 
 import { RotateCcw } from "lucide-react";
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 
 import { LegendItem } from "@/components/results/chart-card";
 import { ScenarioChart } from "@/components/results/scenario-chart";
@@ -14,11 +14,28 @@ import { useI18n } from "@/lib/i18n";
 import { DEFAULT_SCENARIO, useLab } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
+/** Brand tint behind a result that just changed (opacity only); skipped under reduced motion. */
+function useFlash(value: string) {
+  const ref = useRef<HTMLDivElement>(null);
+  const prev = useRef(value);
+  useEffect(() => {
+    if (prev.current === value) return;
+    prev.current = value;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    ref.current?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, easing: "ease-out", pseudoElement: "::before" });
+  }, [value]);
+  return ref;
+}
+
 function Stat({ label, value, note, tone, testId }: { label: string; value: string; note?: string; tone?: "good" | "bad"; testId?: string }) {
+  const ref = useFlash(value);
   return (
-    <div className="grid content-start gap-0.5 rounded-xl border border-line bg-surface px-3 py-2.5">
+    <div
+      ref={ref}
+      className="relative isolate grid content-start gap-0.5 rounded-xl border border-line bg-surface px-3 py-2.5 before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-[inherit] before:bg-brand-soft before:opacity-0"
+    >
       <p className="text-xs font-semibold text-ink-2">{label}</p>
-      <p data-testid={testId} className={cn("num text-xl font-bold tracking-tight", tone === "good" && "text-accent", tone === "bad" && "text-risk")}>{value}</p>
+      <p data-testid={testId} className={cn("num text-xl font-bold tracking-tight", tone === "good" && "text-brand", tone === "bad" && "text-risk")}>{value}</p>
       {note && <p className="num text-xs text-ink-3">{note}</p>}
     </div>
   );
@@ -51,7 +68,7 @@ export function Simulator({ forecast }: { forecast: Forecast | null }) {
         : t("sim.breakEvenNever");
   const pctLabel = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${num(Math.abs(v), locale)}%`;
   return (
-    <section id="simulator" aria-labelledby="sim-title" className="grid gap-4 rounded-2xl border-2 border-accent/40 bg-surface p-4 sm:p-5">
+    <section id="simulator" aria-labelledby="sim-title" className="grid gap-4 rounded-2xl border-2 border-brand/40 bg-surface p-4 sm:p-5">
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h2 id="sim-title" className="text-lg font-semibold">
@@ -124,9 +141,9 @@ export function Simulator({ forecast }: { forecast: Forecast | null }) {
       </div>
       <div className="grid gap-2">
         <div className="flex flex-wrap gap-x-4 gap-y-1">
-          <LegendItem color="var(--accent)" label={t("sim.scenario")} />
+          <LegendItem color="var(--brand)" label={t("sim.scenario")} />
           <LegendItem color="var(--muted-series)" label={t("sim.baseline")} />
-          <LegendItem color="var(--accent)" label={t("sim.chartTitle")} band />
+          <LegendItem color="var(--brand)" label={t("sim.chartTitle")} band />
         </div>
         <div role="group" aria-label={t("sim.alt", { scen: num(end.active_scenario, locale), base: num(end.active_baseline, locale) })}>
           <ScenarioChart months={result.months} startMonth={basis.start_month} startActive={startActive} />

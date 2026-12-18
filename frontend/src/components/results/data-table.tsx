@@ -72,7 +72,7 @@ export function DataTable({ caption, columns, rows, filename }: { caption: strin
         </table>
       </div>
       <div>
-        <Button variant="secondary" onClick={download}>
+        <Button variant="outline" onClick={download}>
           {t("chart.download")}
         </Button>
       </div>

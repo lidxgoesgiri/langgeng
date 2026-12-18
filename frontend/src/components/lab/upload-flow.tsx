@@ -5,13 +5,12 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, type DragEvent } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Modal } from "@/components/ui/modal";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ApiError, api } from "@/lib/api/client";
 import type { Validation } from "@/lib/api/types";
 import { dateLabel, num } from "@/lib/format";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { stashCsv } from "@/lib/store";
-import { cn } from "@/lib/utils";
 
 const MAX_BYTES = 4 * 1024 * 1024;
 
@@ -20,6 +19,7 @@ export function UploadFlow({ compact = false, onAnalysed }: { compact?: boolean;
   const { t, locale } = useI18n();
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
   const [drag, setDrag] = useState(false);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -73,7 +73,7 @@ export function UploadFlow({ compact = false, onAnalysed }: { compact?: boolean;
   return (
     <>
       {compact ? (
-        <Button variant="secondary" onClick={() => input.current?.click()}>
+        <Button ref={opener} variant="outline" onClick={() => input.current?.click()}>
           <FileUp />
           {t("lab.upload")}
         </Button>
@@ -85,13 +85,13 @@ export function UploadFlow({ compact = false, onAnalysed }: { compact?: boolean;
           }}
           onDragLeave={() => setDrag(false)}
           onDrop={onDrop}
-          className={cn(
-            "grid place-items-center gap-3 rounded-2xl border-2 border-dashed border-line bg-surface px-6 py-8 text-center transition-colors",
-            drag && "border-accent bg-accent-soft",
-          )}
+          data-drag={drag}
+          className="group grid place-items-center gap-3 rounded-2xl border-2 border-dashed border-line bg-surface px-6 py-8 text-center transition-colors hover:border-ink-3 data-[drag=true]:border-brand data-[drag=true]:bg-brand-soft"
         >
-          <FileUp aria-hidden className="size-7 text-ink-3" />
-          <Button variant="secondary" size="lg" onClick={() => input.current?.click()}>
+          <span className="grid size-12 place-items-center rounded-full bg-surface-2 text-ink-3 transition-[translate,color,background-color] duration-200 group-hover:-translate-y-0.5 group-hover:text-brand group-data-[drag=true]:-translate-y-1 group-data-[drag=true]:bg-surface group-data-[drag=true]:text-brand">
+            <FileUp aria-hidden className="size-6" />
+          </span>
+          <Button ref={opener} variant="outline" size="lg" onClick={() => input.current?.click()}>
             {t("landing.uploadDrop")}
           </Button>
           <p className="text-sm text-ink-3">{t("landing.uploadPrivacy")}</p>
@@ -109,7 +109,21 @@ export function UploadFlow({ compact = false, onAnalysed }: { compact?: boolean;
           e.target.value = "";
         }}
       />
-      <Modal open={open} onClose={() => setOpen(false)} title={t("upload.title")} closeLabel={t("upload.cancel")}>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent
+          closeLabel={t("upload.cancel")}
+          // Opened from a file picker, not a trigger: hand focus back to the button that started it.
+          onCloseAutoFocus={(e) => {
+            e.preventDefault();
+            opener.current?.focus();
+          }}
+          className="max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)] gap-0 p-0 sm:max-w-4xl"
+        >
+          <DialogHeader className="gap-1 border-b border-line py-3 pr-16 pl-5">
+            <DialogTitle className="text-lg leading-snug font-semibold">{t("upload.title")}</DialogTitle>
+            <DialogDescription className="text-ink-3">{t("landing.uploadPrivacy")}</DialogDescription>
+          </DialogHeader>
+          <div className="overflow-y-auto px-5 py-4 text-[15px]">
         {busy && (
           <p className="flex items-center gap-2 text-ink-2" role="status">
             <LoaderCircle className="size-4 animate-spin" aria-hidden />
@@ -120,7 +134,7 @@ export function UploadFlow({ compact = false, onAnalysed }: { compact?: boolean;
           <div className="grid gap-3" role="alert">
             <p className="rounded-lg border border-risk/40 bg-risk-soft px-3 py-2 text-ink">{error}</p>
             <div>
-              <Button variant="secondary" onClick={() => input.current?.click()}>
+              <Button variant="outline" onClick={() => input.current?.click()}>
                 {t("upload.choose")}
               </Button>
             </div>
@@ -199,13 +213,15 @@ export function UploadFlow({ compact = false, onAnalysed }: { compact?: boolean;
               {report.rows_valid > 0 && (
                 <Button onClick={analyse}>{t("upload.analyse", { n: num(report.rows_valid, locale) })}</Button>
               )}
-              <Button variant="secondary" onClick={() => input.current?.click()}>
+              <Button variant="outline" onClick={() => input.current?.click()}>
                 {t("upload.choose")}
               </Button>
             </div>
           </div>
         )}
-      </Modal>
+          </div>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

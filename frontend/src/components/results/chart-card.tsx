@@ -1,9 +1,9 @@
 "use client";
 
-import { Table2 } from "lucide-react";
-import { useId, useState, type ReactNode } from "react";
+import { ChartLine, Table2 } from "lucide-react";
+import { useId, type ReactNode } from "react";
 
-import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -22,19 +22,12 @@ type Props = {
   children: ReactNode;
 };
 
-/** One chart, one question: active title, statistical subtitle, text summary, data table. */
+/** One chart, one question: active title, statistical subtitle, text summary, and the same numbers as a table tab. */
 export function ChartCard({ id, title, subtitle, alt, summary, legend, table, aside, className, children }: Props) {
   const { t } = useI18n();
-  const [showData, setShowData] = useState(false);
   const titleId = useId();
-  return (
-    <section id={id} aria-labelledby={titleId} className={cn("rounded-2xl border border-line bg-surface p-4 sm:p-5", className)}>
-      <header className="mb-3 grid gap-1">
-        <h2 id={titleId} className="text-lg font-semibold leading-snug text-ink text-balance">
-          {title}
-        </h2>
-        <p className="text-sm text-ink-3">{subtitle}</p>
-      </header>
+  const chart = (
+    <>
       {legend && <div className="mb-2">{legend}</div>}
       <figure className="m-0">
         {/* group, not img: charts and the heatmap contain focusable controls */}
@@ -47,16 +40,45 @@ export function ChartCard({ id, title, subtitle, alt, summary, legend, table, as
         </figcaption>
       </figure>
       {aside}
-      {table && (
-        <div className="mt-3 grid gap-3">
-          <div>
-            <Button variant="ghost" aria-expanded={showData} onClick={() => setShowData((s) => !s)} className="-ml-2">
-              <Table2 />
-              {showData ? t("chart.hideData") : t("chart.viewData")}
-            </Button>
-          </div>
-          {showData && <DataTable {...table} />}
-        </div>
+    </>
+  );
+  const header = (tabs?: ReactNode) => (
+    <header className="mb-3 flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+      <div className="grid min-w-0 flex-1 basis-72 gap-1">
+        <h2 id={titleId} className="text-lg leading-snug font-semibold text-balance text-ink">
+          {title}
+        </h2>
+        <p className="text-sm text-ink-3">{subtitle}</p>
+      </div>
+      {tabs}
+    </header>
+  );
+  return (
+    <section id={id} aria-labelledby={titleId} className={cn("rounded-2xl border border-line bg-surface p-4 sm:p-5", className)}>
+      {table ? (
+        <Tabs defaultValue="chart" className="gap-0">
+          {header(
+            <TabsList aria-label={t("chart.tabs")}>
+              <TabsTrigger value="chart">
+                <ChartLine aria-hidden />
+                {t("chart.tabChart")}
+              </TabsTrigger>
+              <TabsTrigger value="data">
+                <Table2 aria-hidden />
+                {t("chart.tabData")}
+              </TabsTrigger>
+            </TabsList>,
+          )}
+          <TabsContent value="chart">{chart}</TabsContent>
+          <TabsContent value="data">
+            <DataTable {...table} />
+          </TabsContent>
+        </Tabs>
+      ) : (
+        <>
+          {header()}
+          {chart}
+        </>
       )}
     </section>
   );

@@ -1,10 +1,12 @@
 @import "tailwindcss";
 @import "@fontsource-variable/source-sans-3";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* Light "paper" theme. Chart colors validated for colorblind separation and >= 3:1 contrast
-   on --surface (accent #0E7A5A vs risk #C2410C; dark: #34B08A vs #E87C4E). */
+   on --surface (brand #0E7A5A vs risk #C2410C; dark: #34B08A vs #E87C4E). */
 :root {
   --page: #f6f3ec;
   --surface: #fffdf9;
@@ -14,10 +16,10 @@
   --ink: #1f2421;
   --ink-2: #4f554f;
   --ink-3: #6b7069;
-  --accent: #0e7a5a;
-  --accent-strong: #0a6149;
-  --accent-soft: #e3f1ea;
-  --on-accent: #ffffff;
+  --brand: #0e7a5a;
+  --brand-strong: #0a6149;
+  --brand-soft: #e3f1ea;
+  --on-brand: #ffffff;
   --risk: #c2410c;
   --risk-soft: #fbeadf;
   --muted-series: #8f8b81;
@@ -52,10 +54,10 @@
   --ink: #ecede8;
   --ink-2: #bcc0b7;
   --ink-3: #9a9f96;
-  --accent: #34b08a;
-  --accent-strong: #4cc59f;
-  --accent-soft: #173229;
-  --on-accent: #06140f;
+  --brand: #34b08a;
+  --brand-strong: #4cc59f;
+  --brand-soft: #173229;
+  --on-brand: #06140f;
   --risk: #e87c4e;
   --risk-soft: #3a2117;
   --muted-series: #7c8077;
@@ -80,8 +82,31 @@
   color-scheme: dark;
 }
 
+/* shadcn/ui tokens, mapped once onto the Langgeng palette; .dark swaps the palette underneath. */
+:root {
+  --background: var(--page);
+  --foreground: var(--ink);
+  --card: var(--surface);
+  --card-foreground: var(--ink);
+  --popover: var(--surface);
+  --popover-foreground: var(--ink);
+  --primary: var(--brand);
+  --primary-foreground: var(--on-brand);
+  --secondary: var(--surface-2);
+  --secondary-foreground: var(--ink);
+  --muted: var(--surface-2);
+  --muted-foreground: var(--ink-3);
+  --accent: var(--brand-soft);
+  --accent-foreground: var(--ink);
+  --destructive: var(--risk);
+  --border: var(--line);
+  --input: var(--line);
+  --ring: var(--focus);
+}
+
 @theme inline {
   --font-sans: "Source Sans 3 Variable", "Source Sans 3", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: "Source Sans 3 Variable", "Source Sans 3", ui-sans-serif, system-ui, sans-serif;
   --color-page: var(--page);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
@@ -90,13 +115,37 @@
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
   --color-ink-3: var(--ink-3);
-  --color-accent: var(--accent);
-  --color-accent-strong: var(--accent-strong);
-  --color-accent-soft: var(--accent-soft);
-  --color-on-accent: var(--on-accent);
+  --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --color-brand-soft: var(--brand-soft);
+  --color-on-brand: var(--on-brand);
   --color-risk: var(--risk);
   --color-risk-soft: var(--risk-soft);
   --color-muted-series: var(--muted-series);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
 }
 
 html {
@@ -119,21 +168,14 @@ table,
   font-variant-numeric: tabular-nums;
 }
 
+/* Unlayered on purpose: wins over component outline-none so every control keeps a 2px, 3:1 focus ring. */
 :focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
-  border-radius: 4px;
 }
 
 ::selection {
-  background: var(--accent-soft);
-}
-
-/* Native range input: 44px touch target, accent thumb. */
-input[type="range"] {
-  accent-color: var(--accent);
-  height: 2.75rem;
-  cursor: pointer;
+  background: var(--brand-soft);
 }
 
 .skeleton {
@@ -150,25 +192,6 @@ input[type="range"] {
   to {
     background-position: -100% 0;
   }
-}
-
-.fade-in {
-  animation: fade-in 200ms ease-out both;
-}
-
-@keyframes fade-in {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-dialog::backdrop {
-  background: rgb(10 12 10 / 0.45);
 }
 
 /* Recharts: keep the keyboard focus ring visible on the chart surface. */

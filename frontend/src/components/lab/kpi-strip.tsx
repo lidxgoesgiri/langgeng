@@ -1,7 +1,8 @@
 "use client";
 
-import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Info, Minus } from "lucide-react";
 
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { Forecast, Kpis, Locale } from "@/lib/api/types";
 import { dateLabel, monthLabel, moneyShort, num, pct, pp, signed } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -22,15 +23,26 @@ function Sparkline({ values, label }: { values: number[]; label: string }) {
   );
 }
 
-function KpiCard({ label, value, period, trend, compare, accent, children }: { label: string; value: string; period: string; trend?: Trend; compare?: string; accent?: boolean; children?: React.ReactNode }) {
+function KpiCard({ label, help, value, period, trend, compare, accent, children }: { label: string; help: string; value: string; period: string; trend?: Trend; compare?: string; accent?: boolean; children?: React.ReactNode }) {
+  const { t } = useI18n();
   const Icon = trend?.direction === "up" ? ArrowUpRight : trend?.direction === "down" ? ArrowDownRight : Minus;
   return (
-    <div className={cn("grid content-start gap-1 rounded-2xl border p-4", accent ? "border-accent/50 bg-accent-soft" : "border-line bg-surface")}>
-      <p className="text-sm font-semibold text-ink-2">{label}</p>
+    <div className={cn("grid content-start gap-1 rounded-2xl border p-4 transition-colors", accent ? "border-brand/50 bg-brand-soft" : "border-line bg-surface hover:border-ink-3/60")}>
+      <div className="-my-1.5 flex items-center justify-between gap-2">
+        <p className="text-sm font-semibold text-ink-2">{label}</p>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button type="button" aria-label={t("kpi.about", { label })} className="-mr-2 grid size-9 shrink-0 place-items-center rounded-full text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink">
+              <Info aria-hidden className="size-4" />
+            </button>
+          </TooltipTrigger>
+          <TooltipContent side="top">{help}</TooltipContent>
+        </Tooltip>
+      </div>
       <p className="num text-[28px] font-bold leading-tight tracking-tight text-ink">{value}</p>
       <p className={cn("text-xs", accent ? "text-ink-2" : "text-ink-3")}>{period}</p>
       {trend && (
-        <p className={cn("num flex items-center gap-1 text-sm font-semibold", trend.good === true && "text-accent", trend.good === false && "text-risk", trend.good === null && "text-ink-2")}>
+        <p className={cn("num flex items-center gap-1 text-sm font-semibold", trend.good === true && "text-brand", trend.good === false && "text-risk", trend.good === null && "text-ink-2")}>
           <Icon aria-hidden className="size-4" />
           {trend.text}
           {compare && <span className="font-normal text-ink-3">{compare}</span>}
@@ -57,6 +69,7 @@ export function KpiStrip({ kpis, forecast, analysisDate }: { kpis: Kpis; forecas
     <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">
       <KpiCard
         label={t("kpi.active")}
+        help={t("kpi.activeHelp")}
         value={num(kpis.active_customers, locale)}
         period={t("kpi.now", { date: dateLabel(analysisDate, locale) })}
         trend={{ text: change(kpis.active_customers, kpis.active_customers_prev, locale), direction: activeDelta > 0 ? "up" : activeDelta < 0 ? "down" : "flat", good: activeDelta === 0 ? null : activeDelta > 0 }}
@@ -66,6 +79,7 @@ export function KpiStrip({ kpis, forecast, analysisDate }: { kpis: Kpis; forecas
       </KpiCard>
       <KpiCard
         label={t("kpi.churn")}
+        help={t("kpi.churnHelp")}
         value={pct(kpis.monthly_churn_rate, locale)}
         period={monthLabel(kpis.period, locale)}
         trend={
@@ -77,12 +91,14 @@ export function KpiStrip({ kpis, forecast, analysisDate }: { kpis: Kpis; forecas
       />
       <KpiCard
         label={t("kpi.median")}
+        help={t("kpi.medianHelp")}
         value={kpis.median_lifetime_months !== null ? t("kpi.months", { n: kpis.median_lifetime_months }) : t("kpi.notReached")}
         period={kpis.median_lifetime_months !== null ? t("kpi.allCohorts") : t("kpi.notReachedNote")}
       />
       <KpiCard
         accent
         label={t("kpi.atRisk")}
+        help={t("kpi.atRiskHelp")}
         value={moneyShort(kpis.mrr_at_risk, locale)}
         period={t("kpi.ofMrr", { mrr: moneyShort(kpis.mrr, locale) })}
         trend={{ text: t("kpi.lostLast", { amount: moneyShort(kpis.mrr_lost_last_month, locale) }), direction: riskDelta > 0 ? "up" : riskDelta < 0 ? "down" : "flat", good: null }}

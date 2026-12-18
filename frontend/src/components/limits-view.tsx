@@ -58,7 +58,7 @@ export function LimitsView() {
         <ul className="grid gap-2 text-sm">
           {b.cases.map((c) => (
             <li key={c.name} className="flex gap-2">
-              {c.passed ? <CircleCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-accent" /> : <CircleX aria-hidden className="mt-0.5 size-4 shrink-0 text-risk" />}
+              {c.passed ? <CircleCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-brand" /> : <CircleX aria-hidden className="mt-0.5 size-4 shrink-0 text-risk" />}
               <span>
                 <code className="font-semibold">{c.name}</code> — {c.description} <span className="sr-only">{c.passed ? "passed" : "failed"}</span>
               </span>
@@ -93,7 +93,7 @@ export function LimitsView() {
       </section>
       <section className="grid gap-4">
         {NOTES[locale].map((n) => (
-          <div key={n.title} className="grid gap-1 border-l-2 border-accent pl-4">
+          <div key={n.title} className="grid gap-1 border-l-2 border-brand pl-4">
             <h2 className="font-semibold">{n.title}</h2>
             <p className="text-ink-2">{n.body}</p>
           </div>
