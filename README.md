@@ -1,5 +1,116 @@
-# Langgeng — Retention Lab
+# Langgeng — retention lab for small subscription businesses
 
-Survival analysis, churn forecasting with honest uncertainty, and what-if simulation for small subscription businesses.
+**See who will leave, when, and what silence will cost.** Langgeng turns a customer CSV into Kaplan–Meier cohort curves, a six-month forecast with honest prediction intervals, and a what-if simulator that shows customers saved, ROI and the break-even month as you move a slider.
 
-Status: under active development.
+Built for the owners who run a coffee subscription, a learning community or a small SaaS without an analyst. *Langgeng* is Indonesian for "lasting".
+
+![Langgeng lab: finding banner, KPI strip, cohort heatmap and simulator](docs/screenshots/lab.png)
+
+**Try it:** open the lab with a synthetic example in one click, no login. Live demo link: added at deployment. Locally: see [Run it](#run-it).
+
+---
+
+## The problem
+
+Small subscription businesses track one number, monthly churn, and it hides the story. A promo that brings in 150 customers in March and loses 40% of them when the introductory price ends in June looks like "churn went up a bit". Survival analysis can show that cohort collapsing at month 3, but the tools that do it are built for data teams.
+
+## What Langgeng does
+
+1. **Finds the leak.** Kaplan–Meier survival per join-month cohort, a single-hue cohort heatmap and a headline finding: *"The Mar 2026 cohort lost 39.9% of its customers in month 3, 8.9× the rate of other cohorts."*
+2. **Forecasts with doubt included.** Active customers, churn and MRR for six months, with 50/80/95% prediction intervals, backtested on the business's own past and shown as-is when the bands are too narrow.
+3. **Turns statistics into a decision.** Move the churn, price, cost and duration sliders and watch customers saved, cumulative ROI and the break-even month update on every pointer move.
+4. **Explains in plain words, never inventing numbers.** Claude writes the explanation panel; every number in it comes from the engine (see [AI that cannot make up numbers](#ai-that-cannot-make-up-numbers)).
+5. **Exports a signed report.** A Markdown report with the finding, KPIs, cohorts, forecast, scenario, backtest and method, signed with HMAC-SHA256 and verifiable through the API.
+
+| | |
+|---|---|
+| ![Kaplan–Meier curves with the leaking cohort highlighted, forecast fan chart and simulator](docs/screenshots/lab-charts.png) | ![Learning community dataset in dark mode: every cohort drops in month 2](docs/screenshots/lab-dark.png) |
+
+## How it works
+
+```
+frontend/ (Next.js 16 static export, React 19, Tailwind 4, Recharts 3)
+  ├─ bundled demo analyses  → the example opens instantly, even if the API is down
+  ├─ simulate.ts            → browser copy of the simulator, parity-tested against Python
+  └─ HTTPS/JSON ──────────► backend/ (FastAPI, Python 3.12, pure-Python statistics engine)
+                               ├─ ingest     CSV parsing, per-row validation, partial success
+                               ├─ survival   Kaplan–Meier, Greenwood bands, hazards, finding, KPIs
+                               ├─ forecast   pooled age hazards, Monte Carlo prediction intervals
+                               ├─ simulate   what-if, ROI, break-even
+                               ├─ audit      rolling-origin backtest (MAPE, interval coverage)
+                               ├─ export     signed Markdown report + verification
+                               └─ platform   errors, CORS, security headers, rate limits, HMAC, Claude
+api/openapi.yaml is the contract; a test fails if the running API drifts from it.
+```
+
+The API is stateless: every analysis is computed from the request payload, nothing is stored, and identical payloads return identical results (Monte Carlo seeds are derived from the payload hash).
+
+## The math
+
+| Step | Method |
+|---|---|
+| Survival | Kaplan–Meier in whole months of customer life. Customers still active are right-censored after their last fully observed month; a churn inside a month that is still running at the analysis date is held back the same way, so the newest month is not biased upward. 95% bands: Greenwood variance on the log-log scale. |
+| Headline finding | For every cohort and age, a one-sided Fisher exact test against all *other* cohorts at the same age (leave-one-out), plus an age-cliff test against neighbouring ages. Bonferroni correction over every test run; among significant cells, the one with the most excess customers lost wins. A healthy dataset produces "no cohort stands out" instead of a false alarm. |
+| Forecast | Pooled age-specific hazards applied to today's customers by age, plus expected new customers. Central line in closed form; prediction intervals from 400 Monte Carlo paths with a parametric bootstrap of each age's hazard, binomial churn and Gamma-Poisson arrivals fitted to 12 months of joins. Refused with a reason when there are fewer than 3 months of history. |
+| Simulator | The forecast's own expected-value projection run twice (baseline and scenario) from the same basis; churn change scales hazards while the intervention runs, price change scales MRR, cost is charged per active customer. |
+| Backtest | Rolling origin: cut the data at six past months, forecast 1–3 months ahead, compare with what happened. |
+
+Verified on the synthetic demos (`backend/evals/benchmark_report.json`):
+
+| Dataset | Finding | Forecast MAPE | Actuals inside 80% interval |
+|---|---|---|---|
+| Kopi Pagi (small business) | Mar 2026 cohort, month 3: 39.9% vs 4.5% (Fisher p = 7.7e-34, Bonferroni α/m = 7.1e-4) | 5.9% | 72% (calibrated) |
+| Weekend Code Club (learning community) | Every cohort, month 2: 29.7% vs 6.8% | 5.3% | 39% (overconfident: a July surge and a November dip the model cannot foresee) |
+| KasirKu (small SaaS) | Stable, about 3.0% a month | 0.8% | 100% (conservative) |
+
+The worked example from the spec (120 customers, 9 churned of 118 at risk in month 1, 14 of 109 in month 2) gives survival 0.924 and 0.805, checked in `backend/app/survival/survival_test.py`.
+
+## AI that cannot make up numbers
+
+The explanation panel uses Claude through the Anthropic API (`claude-opus-5-5` by default, low effort, server-side fallback enabled). Claude never sees CSV rows, only aggregate facts such as `{cohort} = Mar 2026` or `{lost_pct} = 39.9%`, and must write every number as a placeholder. The server rejects any digit Claude types itself, fills the placeholders from engine values, and falls back to a deterministic template on any error, refusal or guard failure. Suggested actions are chosen from a fixed catalog of simulator presets, so the model picks ids, never parameters. Without an API key the template answers every request.
+
+## Evidence
+
+| Check | Command | Result |
+|---|---|---|
+| Backend unit, property (Hypothesis) and contract tests | `cd backend && uv run pytest` | 80 passed |
+| Eval cases: healthy business, leaking cohort, age cliff, dirty data, too little history, small cohort | `cd backend && uv run python cmd/eval.py` | 6/6 pass |
+| Browser simulator equals the Python engine, bit for bit | `cd frontend && pnpm test` | 5 passed |
+| Golden path, messy CSV upload, language switch, axe WCAG 2.2 AA (0 serious/critical) on desktop and mobile, light and dark | `cd frontend && pnpm build && pnpm test:e2e` | 18 passed |
+| Lint and types | `uv run ruff check .` · `pnpm lint` · `pnpm typecheck` | clean |
+
+## Run it
+
+Requirements: Python 3.12 with [uv](https://docs.astral.sh/uv/), Node 22+ with pnpm.
+
+```bash
+# API on http://127.0.0.1:8000 (docs at /docs)
+cd backend
+uv sync
+HMAC_SECRET=$(python -c "import secrets;print(secrets.token_hex(32))") uv run uvicorn app.main:app --port 8000
+
+# Web app on http://localhost:3000
+cd frontend
+pnpm install
+pnpm dev            # or: pnpm build && pnpm start (static export)
+```
+
+Optional: set `ANTHROPIC_API_KEY` for the API to let Claude write the explanations; see `backend/.env.example`. The web app reads the API address from `NEXT_PUBLIC_API_URL` (`frontend/.env.example`).
+
+CSV format: one row per customer with `customer_id`, `join_date` (YYYY-MM-DD) and `monthly_value`; optional `churn_date`, `last_active_date`, `segment`, `plan`. Limits: 4 MB, 50,000 rows, 20 segments. Problem rows are reported with their line number and a fix; valid rows are still analysed.
+
+## Accessibility, language and privacy
+
+- English and Bahasa Indonesia throughout (Indonesian browsers open in Indonesian), light and dark themes with separately validated chart colours, keyboard-operable charts, sliders paired with number inputs, data tables and CSV download behind every chart, reduced-motion support.
+- Uploaded CSVs are processed in memory and never written to disk or logged; logs keep row counts, durations and error codes only.
+- All demo datasets are synthetic, generated by a seeded simulator (`backend/app/demo/generator.py`).
+- Read the [limits page](frontend/src/components/limits-view.tsx) in the app for what the method cannot tell you.
+
+## Acknowledgments
+
+- Open-source libraries: FastAPI, Pydantic, Starlette, the Anthropic Python SDK, Next.js, React, Tailwind CSS, Recharts, lucide-react, Source Sans 3 (SIL Open Font License), Hypothesis, pytest, Vitest, Playwright and axe-core.
+- Prior work: the author's earlier project ChurnSense was used only as a reference for the problem space; all code in this repository was written new during STEM for Tomorrow 2026. The folder layout follows the author's own Marrow project.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
