@@ -16,7 +16,7 @@ const NOTES: Record<Locale, { title: string; body: string }[]> = {
     { title: "Monthly resolution", body: "Ages are counted in monthiversaries from the join date. Day-level timing inside a month is not modelled. A join or churn dated on the 1st belongs to the month that ends that day, everywhere, so active customers always add up. A curve stops before a month with fewer than 5 customers at risk." },
     { title: "Forecasts assume tomorrow looks like the pooled past", body: "The forecast applies past age-specific hazards to today's customers and assumes new customers arrive at the last 3 months' average. Seasonality, promotions and price changes are not modelled; the backtest shows where that breaks (the learning-community demo misses its July surge and November dip, and says so)." },
     { title: "Prediction intervals, honestly scoped", body: "Bands include hazard estimation error, month-to-month randomness and arrival-rate dispersion (Gamma-Poisson fitted to 12 months of joins). They do not include structural breaks. Coverage is reported per dataset below." },
-    { title: "The simulator is a lever, not a promise", body: "A −20% churn change scales every age's hazard equally while the intervention runs. Price changes do not move churn by themselves; enter their churn effect yourself. Costs are per active customer per month. Targeting the finding's month changes only that month's hazard and charges only the customers entering it." },
+    { title: "The simulator is a lever, not a promise", body: "A −20% change reduces the churn rate of eligible customers by one fifth during the intervention. Prices apply to all customers. The calculation excludes other operating costs and margins. Price changes do not move churn by themselves; enter their churn effect yourself. Costs are per active customer per month. Targeting the finding's month changes only that month's hazard and charges only the customers entering it." },
     { title: "Currency", body: "Amounts follow the currency marked in the CSV (Rp, $, €, £). Plain numbers are shown without a symbol and are never converted; the cost slider scales from what a customer pays per month." },
     { title: "Small groups", body: "Cohorts or segments under 30 customers are flagged as indicative next to their numbers." },
     { title: "What Claude does and does not do", body: "Claude (Anthropic API) only writes the words of the explanation panel. It receives aggregate facts, never CSV rows, and must reference every number through a named placeholder. Any digit it writes itself fails the number guard and the deterministic template is shown instead. The guard checks digits only: number words and the reasoning between facts are not machine-checked, so read the panel as a summary and the charts as the evidence. Without an API key the template answers." },
@@ -31,7 +31,7 @@ const NOTES: Record<Locale, { title: string; body: string }[]> = {
     { title: "Resolusi bulanan", body: "Umur dihitung per monthiversary dari tanggal bergabung. Waktu harian di dalam bulan tidak dimodelkan. Pendaftaran atau churn bertanggal 1 masuk ke bulan yang berakhir pada hari itu, di semua hitungan, sehingga jumlah pelanggan aktif selalu cocok. Kurva berhenti sebelum bulan dengan kurang dari 5 pelanggan berisiko." },
     { title: "Forecast mengasumsikan besok mirip masa lalu gabungan", body: "Forecast menerapkan hazard per umur masa lalu ke pelanggan hari ini dan mengasumsikan pelanggan baru datang setara rata-rata 3 bulan terakhir. Musim, promo, dan perubahan harga tidak dimodelkan; backtest menunjukkan di mana ini gagal (demo komunitas belajar meleset saat lonjakan Juli dan anjlok November, dan mengakuinya)." },
     { title: "Interval prediksi dengan cakupan yang jujur", body: "Pita mencakup galat estimasi hazard, keacakan bulanan, dan dispersi kedatangan (Gamma-Poisson dari 12 bulan data join). Pita tidak mencakup patahan struktural. Cakupan dilaporkan per dataset di bawah." },
-    { title: "Simulator adalah tuas, bukan janji", body: "Perubahan churn −20% mengalikan hazard tiap umur secara merata selama intervensi. Perubahan harga tidak mengubah churn dengan sendirinya; masukkan dampak churn-nya sendiri. Biaya dihitung per pelanggan aktif per bulan. Jika bulan temuan ditargetkan, hanya hazard bulan itu yang berubah dan biaya hanya untuk pelanggan yang memasukinya." },
+    { title: "Simulator adalah tuas, bukan janji", body: "Perubahan churn −20% menurunkan tingkat churn pelanggan sasaran sebesar seperlima selama program berjalan. Harga berlaku bagi semua pelanggan. Margin dan biaya operasional lain belum diperhitungkan. Perubahan harga tidak mengubah churn dengan sendirinya; masukkan dampak churn-nya sendiri. Biaya dihitung per pelanggan aktif per bulan. Jika bulan temuan ditargetkan, hanya hazard bulan itu yang berubah dan biaya hanya untuk pelanggan yang memasukinya." },
     { title: "Mata uang", body: "Nominal mengikuti mata uang yang tertulis di CSV (Rp, $, €, £). Angka polos ditampilkan tanpa simbol dan tidak pernah dikonversi; slider biaya diskalakan dari yang dibayar pelanggan per bulan." },
     { title: "Kelompok kecil", body: "Cohort atau segmen di bawah 30 pelanggan ditandai indikatif di samping angkanya." },
     { title: "Apa yang dilakukan dan tidak dilakukan Claude", body: "Claude (Anthropic API) hanya menulis kata-kata panel penjelasan. Ia menerima fakta agregat, tidak pernah baris CSV, dan wajib merujuk setiap angka lewat placeholder bernama. Digit yang ia tulis sendiri gagal di number guard dan template deterministik yang ditampilkan. Guard hanya memeriksa digit: angka yang ditulis dengan kata dan penalaran antarfakta tidak diperiksa mesin, jadi baca panel sebagai ringkasan dan grafik sebagai buktinya. Tanpa API key, template yang menjawab." },
@@ -44,12 +44,7 @@ const NAMES: Record<string, string> = { umkm: "Kopi Pagi", komunitas: "Weekend C
 
 export function LimitsView() {
   const { t, locale } = useI18n();
-  const b = benchmark as {
-    engine_version: string;
-    summary: { cases: number; passed: number };
-    forecast_backtest: Record<string, { mape: number; coverage_80: number; coverage_95: number; verdict: string; calibration: string; points: number }>;
-    cases: { name: string; description: string; passed: boolean }[];
-  };
+  const b = benchmark;
   return (
     <div className="mx-auto grid max-w-4xl gap-8 px-4 py-10 sm:px-6">
       <header className="grid gap-2">
@@ -71,13 +66,16 @@ export function LimitsView() {
             </li>
           ))}
         </ul>
-        <div className="overflow-x-auto">
+        <p className="text-sm text-ink-2">{t("bt.baselines")} {t("bt.horizon")}</p>
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-labelledby="forecast-comparison">
           <table className="w-full border-collapse text-sm">
-            <caption className="py-2 text-left font-semibold">{locale === "id" ? "Akurasi forecast saat diuji ke data lampau" : "Forecast accuracy on past data"}</caption>
+            <caption id="forecast-comparison" className="py-2 text-left font-semibold">{locale === "id" ? "Akurasi forecast saat diuji ke data lampau" : "Forecast accuracy on past data"}</caption>
             <thead>
               <tr className="border-b border-line text-ink-2">
                 <th scope="col" className="px-2 py-2 text-left">Dataset</th>
-                <th scope="col" className="px-2 py-2 text-right">MAPE</th>
+                <th scope="col" className="px-2 py-2 text-right">Langgeng MAPE</th>
+                <th scope="col" className="px-2 py-2 text-right">{t("bt.trend")} MAPE</th>
+                <th scope="col" className="px-2 py-2 text-right">{t("bt.last")} MAPE</th>
                 <th scope="col" className="px-2 py-2 text-right">{t("bt.cov80")}</th>
                 <th scope="col" className="px-2 py-2 text-right">{t("bt.cov95")}</th>
                 <th scope="col" className="px-2 py-2 text-left">{locale === "id" ? "Kalibrasi" : "Calibration"}</th>
@@ -87,7 +85,9 @@ export function LimitsView() {
               {Object.entries(b.forecast_backtest).map(([id, a]) => (
                 <tr key={id} className="border-b border-hairline">
                   <td className="px-2 py-2">{NAMES[id] ?? id}</td>
-                  <td className="num px-2 py-2 text-right">{pct(a.mape, locale)}</td>
+                  <td className="num px-2 py-2 text-right">{pct(a.mape, locale, 2)}</td>
+                  <td className="num px-2 py-2 text-right">{pct(a.benchmark.trend_mape, locale, 2)}</td>
+                  <td className="num px-2 py-2 text-right">{pct(a.benchmark.last_mape, locale, 2)}</td>
                   <td className="num px-2 py-2 text-right">{pct(a.coverage_80, locale, 0)}</td>
                   <td className="num px-2 py-2 text-right">{pct(a.coverage_95, locale, 0)}</td>
                   <td className="px-2 py-2">{t(`bt.cal.${a.calibration}` as Parameters<typeof t>[0])}</td>

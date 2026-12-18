@@ -229,7 +229,13 @@
    "coverage_95": 0.888889,
    "verdict": "fair",
    "calibration": "overconfident",
-   "points": 18
+   "points": 18,
+   "benchmark": {
+    "unique_months": 8,
+    "scored_points": 18,
+    "last_mape": 0.088447,
+    "trend_mape": 0.075086
+   }
   },
   "komunitas": {
    "mape": 0.05295,
@@ -237,7 +243,13 @@
    "coverage_95": 0.555556,
    "verdict": "fair",
    "calibration": "overconfident",
-   "points": 18
+   "points": 18,
+   "benchmark": {
+    "unique_months": 8,
+    "scored_points": 18,
+    "last_mape": 0.116718,
+    "trend_mape": 0.063265
+   }
   },
   "saas": {
    "mape": 0.007766,
@@ -245,7 +257,13 @@
    "coverage_95": 1.0,
    "verdict": "good",
    "calibration": "conservative",
-   "points": 18
+   "points": 18,
+   "benchmark": {
+    "unique_months": 8,
+    "scored_points": 18,
+    "last_mape": 0.104591,
+    "trend_mape": 0.012634
+   }
   }
  }
 }

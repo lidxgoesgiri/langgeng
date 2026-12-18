@@ -13,10 +13,10 @@ from app.forecast.engine import project
 
 ASSUMPTIONS = [
     "Baseline and scenario share the same new customers per month and the same pooled hazards.",
-    "The churn change scales every age's monthly hazard while the intervention runs, then hazards return to baseline.",
-    "A price change does not move churn by itself; enter its expected churn effect with the churn slider.",
-    "Intervention cost is charged for every customer active at the start of each intervention month.",
-    "Monthly revenue is approximated by end-of-month MRR.",
+    "The assumed churn change applies only during the intervention and only to eligible customers.",
+    "Price changes apply to all customers throughout the projection. They do not automatically change churn.",
+    "Program costs apply to eligible customers active at the start of each intervention month.",
+    "Revenue is approximated by end-of-month MRR. ROI uses incremental revenue less program costs, before other operating costs.",
 ]
 
 

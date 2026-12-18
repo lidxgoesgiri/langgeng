@@ -6,6 +6,7 @@ import { useEffect, useMemo } from "react";
 
 import { ChartCard, LegendItem } from "@/components/results/chart-card";
 import { CohortHeatmap } from "@/components/results/cohort-heatmap";
+import { ForecastEvidence } from "@/components/results/forecast-evidence";
 import { ForecastChart } from "@/components/results/forecast-chart";
 import { SurvivalChart } from "@/components/results/survival-chart";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -198,6 +199,7 @@ function ForecastCard() {
   return (
     <ChartCard
       id="forecast"
+      aside={data.backtest && <ForecastEvidence backtest={data.backtest} />}
       title={t(end.active.expected >= start ? "fc.title.up" : "fc.title.down", vars)}
       subtitle={[
         t("fc.sub", { draws: fc.assumptions.draws }),
@@ -236,14 +238,42 @@ function ForecastCard() {
 function LabBody() {
   const { t } = useI18n();
   const params = useSearchParams();
-  const { source, meta, data, status, error, offline, open, retry, highlight, setHighlight, explain, explainLoading } = useLab();
+  const { source, meta, data, status, error, offline, open, setScenario, retry, highlight, setHighlight, explain, explainLoading } = useLab();
   const dataset = params.get("dataset");
   const upload = params.get("source") === "upload";
+  const reduction = params.get("reduction");
 
   useEffect(() => {
     if (upload) open({ kind: "csv", name: sessionStorage.getItem("langgeng:csv-name") ?? "CSV" });
-    else open({ kind: "demo", id: isDemoId(dataset) ? dataset : "umkm" });
-  }, [dataset, upload, open]);
+    else {
+      open({ kind: "demo", id: isDemoId(dataset) ? dataset : "umkm" });
+      if (dataset === "umkm" && reduction && /^\d{1,2}$/.test(reduction)) {
+        const value = Number(reduction);
+        if (value <= 50 && value % 5 === 0) setScenario({ churn_change_pct: -value });
+      }
+    }
+  }, [dataset, upload, reduction, open, setScenario]);
+
+  // The router initially sees only the skeleton. Resolve the fragment once panels exist.
+  const ready = !!data;
+  useEffect(() => {
+    if (!ready) return;
+    const jump = () => {
+      const id = window.location.hash.slice(1);
+      if (id !== "heatmap" && id !== "simulator") return;
+      const panel = document.getElementById(id);
+      if (!panel) return;
+      panel.tabIndex = -1;
+      panel.focus({ preventScroll: true });
+      panel.scrollIntoView({ block: "start", behavior: "instant" });
+    };
+    const frame = requestAnimationFrame(jump);
+    window.addEventListener("hashchange", jump);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("hashchange", jump);
+    };
+  }, [ready, dataset, reduction]);
 
   const survival = data?.survival;
   const initial = useMemo(() => (survival ? defaultHighlight(survival.cohorts, survival.finding) : null), [survival]);

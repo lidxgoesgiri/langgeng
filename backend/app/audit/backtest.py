@@ -74,6 +74,9 @@ def backtest(customers: list[Customer], analysis_date: date, fingerprint: str) -
         )
     results = []
     apes: list[float] = []
+    flat_errors: list[float] = []
+    trend_errors: list[float] = []
+    months: set[str] = set()
     inside_80 = inside_95 = total = 0
     for cutoff, trunc in reversed(cutoffs):
         table = hazard_table(trunc, cutoff)
@@ -82,6 +85,10 @@ def backtest(customers: list[Customer], analysis_date: date, fingerprint: str) -
         basis = build_basis(trunc, cutoff, table=table)
         expected = project(basis, HORIZON, [1.0] * HORIZON, 1.0)
         bands = monte_carlo(table, basis, HORIZON, DRAWS, seed_for(fingerprint, cutoff.isoformat()))
+        # Both baselines use the same truncated history and calendar boundaries as the model.
+        last = sum(is_active(x, cutoff) for x in trunc)
+        previous = add_months(cutoff, -3)
+        slope = (last - sum(is_active(x, previous) for x in trunc)) / 3
         points = []
         for e, b in zip(expected, bands, strict=True):
             at = add_months(cutoff, e["month"])
@@ -90,14 +97,19 @@ def backtest(customers: list[Customer], analysis_date: date, fingerprint: str) -
             in80 = band["p10"] <= actual <= band["p90"]
             in95 = band["p2_5"] <= actual <= band["p97_5"]
             ape = abs(e["active"] - actual) / actual if actual else None
+            month = month_key(add_months(cutoff, e["month"] - 1))
+            months.add(month)
             if ape is not None:
                 apes.append(ape)
+                flat_errors.append(abs(last - actual) / actual)
+                trend = max(0, last + e["month"] * slope)
+                trend_errors.append(abs(trend - actual) / actual)
             inside_80 += in80
             inside_95 += in95
             total += 1
             points.append(
                 {
-                    "month": month_key(add_months(cutoff, e["month"] - 1)),
+                    "month": month,
                     "horizon": e["month"],
                     "predicted": round(e["active"], 3),
                     "actual": actual,
@@ -111,16 +123,24 @@ def backtest(customers: list[Customer], analysis_date: date, fingerprint: str) -
                 }
             )
         results.append({"cutoff": cutoff.isoformat(), "points": points})
-    mape = sum(apes) / len(apes) if apes else 0.0
-    coverage_80 = inside_80 / total if total else 0.0
+    if not total:
+        raise AppError(INSUFFICIENT_HISTORY, "No cutoff had enough active customers to test.")
+    mape = sum(apes) / len(apes) if apes else None
+    coverage_80 = inside_80 / total
     return {
         "method": METHOD.format(draws=DRAWS, h=HORIZON),
         "cutoffs": results,
         "points": total,
-        "mape": round(mape, 6),
+        "mape": round(mape, 6) if mape is not None else None,
+        "benchmark": {
+            "unique_months": len(months),
+            "scored_points": len(apes),
+            "last_mape": round(sum(flat_errors) / len(apes), 6) if apes else None,
+            "trend_mape": round(sum(trend_errors) / len(apes), 6) if apes else None,
+        },
         "coverage_80": round(coverage_80, 6),
-        "coverage_95": round(inside_95 / total, 6) if total else 0.0,
-        "verdict": _verdict(mape),
+        "coverage_95": round(inside_95 / total, 6),
+        "verdict": _verdict(mape) if mape is not None else None,
         "calibration": _calibration(coverage_80),
         "warnings": [f"Only {total} forecast points were testable; coverage is a rough estimate."]
         if total < 12

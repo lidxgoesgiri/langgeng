@@ -237,13 +237,16 @@ export function ExplainPanel({ explain, loading }: { explain: Explain | null; lo
 
 export function BacktestCard({ backtest }: { backtest: Backtest | null }) {
   const { t, locale } = useI18n();
-  if (!backtest) {
+  if (!backtest || !backtest.points) {
     return (
       <section className="rounded-2xl border border-line bg-surface p-5">
         <h2 className="text-lg font-semibold">{t("bt.mape")}</h2>
         <p className="mt-1 text-ink-2">{t("bt.hidden")}</p>
       </section>
     );
+  }
+  if (backtest.mape === null || backtest.verdict === null) {
+    return <p className="text-sm text-ink-2">{t("bt.noMape")}</p>;
   }
   const rows = backtest.cutoffs.flatMap((c) =>
     c.points.map((p) => ({

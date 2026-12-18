@@ -17,7 +17,7 @@ test.beforeEach(async ({ page }) => {
 
 test("golden path: example -> finding -> simulate -> signed report", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("who will leave");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("when customers leave");
   await page.getByRole("link", { name: "Open the coffee-shop demo" }).click();
 
   await expect(page).toHaveURL(/\/lab\?dataset=umkm/);
@@ -37,6 +37,8 @@ test("golden path: example -> finding -> simulate -> signed report", async ({ pa
   await page.getByRole("link", { name: /Report/ }).last().click();
   await expect(page.getByText("Includes your simulator scenario: churn -30%")).toBeVisible();
   await expect(page.getByRole("heading", { name: /Langgeng Retention Report/ })).toBeVisible();
+  await expect(page.getByText(/three-month trend 7\.5%/)).toBeVisible();
+  await expect(page.getByText(/before margins and other operating expenses/)).toBeVisible();
   // Keyboard activation: also proves the report actions work without a pointer.
   await page.getByRole("button", { name: "Verify signature" }).focus();
   await page.keyboard.press("Enter");
