@@ -1,0 +1,146 @@
+"use client";
+
+import { RotateCcw } from "lucide-react";
+import { useMemo } from "react";
+
+import { LegendItem } from "@/components/results/chart-card";
+import { ScenarioChart } from "@/components/results/scenario-chart";
+import { Button } from "@/components/ui/button";
+import { RangeField } from "@/components/ui/range-field";
+import type { Forecast } from "@/lib/api/types";
+import { simulate } from "@/lib/engine/simulate";
+import { moneyShort, num, pct, signed } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
+import { DEFAULT_SCENARIO, useLab } from "@/lib/store";
+import { cn } from "@/lib/utils";
+
+function Stat({ label, value, note, tone, testId }: { label: string; value: string; note?: string; tone?: "good" | "bad"; testId?: string }) {
+  return (
+    <div className="grid content-start gap-0.5 rounded-xl border border-line bg-surface px-3 py-2.5">
+      <p className="text-xs font-semibold text-ink-2">{label}</p>
+      <p data-testid={testId} className={cn("num text-xl font-bold tracking-tight", tone === "good" && "text-accent", tone === "bad" && "text-risk")}>{value}</p>
+      {note && <p className="num text-xs text-ink-3">{note}</p>}
+    </div>
+  );
+}
+
+export function Simulator({ forecast }: { forecast: Forecast | null }) {
+  const { t, locale } = useI18n();
+  const { scenario, setScenario } = useLab();
+  const basis = forecast?.simulation_basis;
+  const result = useMemo(() => (basis ? simulate(basis, scenario) : null), [basis, scenario]);
+  if (!basis || !result) {
+    return (
+      <section id="simulator" aria-labelledby="sim-title" className="rounded-2xl border border-line bg-surface p-5">
+        <h2 id="sim-title" className="text-lg font-semibold">
+          {t("sim.title")}
+        </h2>
+        <p className="mt-2 text-ink-2">{t("sim.unavailable")}</p>
+      </section>
+    );
+  }
+  const s = result.summary;
+  const end = result.months[result.months.length - 1];
+  const startActive = basis.groups.reduce((a, g) => a + g.count, 0);
+  const saved = s.customers_saved_end;
+  const breakEven =
+    s.break_even_month !== null
+      ? t("sim.breakEvenMonth", { m: s.break_even_month })
+      : s.total_cost === 0
+        ? t("sim.breakEvenFree")
+        : t("sim.breakEvenNever");
+  const pctLabel = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${num(Math.abs(v), locale)}%`;
+  return (
+    <section id="simulator" aria-labelledby="sim-title" className="grid gap-4 rounded-2xl border-2 border-accent/40 bg-surface p-4 sm:p-5">
+      <header className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h2 id="sim-title" className="text-lg font-semibold">
+            {t("sim.title")}
+          </h2>
+          <p className="text-sm text-ink-3">{t("sim.sub")}</p>
+        </div>
+        <Button variant="ghost" onClick={() => setScenario(DEFAULT_SCENARIO)}>
+          <RotateCcw />
+          {t("sim.reset")}
+        </Button>
+      </header>
+      <div className="grid gap-3">
+        <RangeField
+          label={t("sim.churn")}
+          value={scenario.churn_change_pct}
+          min={-60}
+          max={60}
+          step={1}
+          unit="%"
+          hint={t("sim.churnHint")}
+          format={pctLabel}
+          onChange={(v) => setScenario({ churn_change_pct: v })}
+        />
+        <RangeField
+          label={t("sim.price")}
+          value={scenario.price_change_pct}
+          min={-30}
+          max={50}
+          step={1}
+          unit="%"
+          format={pctLabel}
+          onChange={(v) => setScenario({ price_change_pct: v })}
+        />
+        <RangeField
+          label={t("sim.cost")}
+          value={scenario.cost_per_customer}
+          min={0}
+          max={50000}
+          step={500}
+          unit={locale === "id" ? "Rp" : "IDR"}
+          format={(v) => moneyShort(v, locale)}
+          onChange={(v) => setScenario({ cost_per_customer: v })}
+        />
+        <RangeField
+          label={t("sim.duration")}
+          value={scenario.duration_months}
+          min={1}
+          max={12}
+          step={1}
+          unit={t("sim.months")}
+          format={(v) => `${v} ${t("sim.months")}`}
+          onChange={(v) => setScenario({ duration_months: v })}
+        />
+      </div>
+      <div className="grid grid-cols-2 gap-2" aria-live="polite">
+        <Stat testId="sim-saved" label={t("sim.saved")} value={signed(saved, locale)} note={t("sim.savedNote")} tone={saved > 0.5 ? "good" : saved < -0.5 ? "bad" : undefined} />
+        <Stat
+          label={t("sim.mrr")}
+          value={moneyShort(end.mrr_scenario, locale)}
+          note={t("sim.vsBaseline", { delta: `${end.delta_mrr >= 0 ? "+" : "−"}${moneyShort(Math.abs(end.delta_mrr), locale)}` })}
+        />
+        <Stat
+          label={t("sim.roi")}
+          value={s.roi === null ? t("sim.roiNone") : pct(s.roi, locale, 0)}
+          tone={s.roi === null ? undefined : s.roi >= 0 ? "good" : "bad"}
+          note={t("sim.net", { net: `${s.net_gain >= 0 ? "" : "−"}${moneyShort(Math.abs(s.net_gain), locale)}` })}
+        />
+        <Stat label={t("sim.breakEven")} value={breakEven} />
+      </div>
+      <div className="grid gap-2">
+        <div className="flex flex-wrap gap-x-4 gap-y-1">
+          <LegendItem color="var(--accent)" label={t("sim.scenario")} />
+          <LegendItem color="var(--muted-series)" label={t("sim.baseline")} />
+          <LegendItem color="var(--accent)" label={t("sim.chartTitle")} band />
+        </div>
+        <div role="group" aria-label={t("sim.alt", { scen: num(end.active_scenario, locale), base: num(end.active_baseline, locale) })}>
+          <ScenarioChart months={result.months} startMonth={basis.start_month} startActive={startActive} />
+        </div>
+      </div>
+      <details className="text-sm text-ink-2">
+        <summary className="min-h-11 cursor-pointer content-center font-semibold text-ink">{t("sim.assumptions")}</summary>
+        <ul className="mt-1 list-disc space-y-1 pl-5">
+          <li>{t("fc.assumption", { n: num(basis.new_per_month, locale, 1), source: basis.new_per_month_source ?? "" })}</li>
+          <li>{locale === "id" ? "Perubahan churn mengalikan hazard tiap umur selama intervensi berjalan, lalu kembali ke baseline." : "The churn change scales every age's hazard while the intervention runs, then returns to baseline."}</li>
+          <li>{locale === "id" ? "Perubahan harga tidak otomatis mengubah churn; masukkan dampaknya lewat slider churn." : "A price change does not move churn by itself; enter its churn effect with the churn slider."}</li>
+          <li>{locale === "id" ? "Biaya dikenakan untuk setiap pelanggan aktif di awal tiap bulan intervensi." : "Cost is charged for every customer active at the start of each intervention month."}</li>
+        </ul>
+      </details>
+    </section>
+  );
+}

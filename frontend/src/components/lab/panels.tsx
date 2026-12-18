@@ -1,0 +1,300 @@
+"use client";
+
+import { CircleCheck, Info, LoaderCircle, Sparkles, TriangleAlert, X } from "lucide-react";
+import Link from "next/link";
+
+import { ChartCard } from "@/components/results/chart-card";
+import { Button, ButtonLink } from "@/components/ui/button";
+import type { Backtest, DemoMeta, Explain, Finding, Forecast, Survival } from "@/lib/api/types";
+import { DEMO_IDS } from "@/lib/demo";
+import { dateLabel, monthLabel, num, pct } from "@/lib/format";
+import { useI18n, type MessageKey } from "@/lib/i18n";
+import { useLab, type LabSource } from "@/lib/store";
+import { cn } from "@/lib/utils";
+
+import { UploadFlow } from "./upload-flow";
+
+export function focusSimulator() {
+  const el = document.getElementById("simulator");
+  el?.scrollIntoView({ behavior: "smooth", block: "start" });
+  el?.querySelector<HTMLInputElement>("input[type=range]")?.focus({ preventScroll: true });
+}
+
+export function DatasetBar({ meta, source, survival }: { meta: DemoMeta | null; source: LabSource; survival: Survival }) {
+  const { t, locale } = useI18n();
+  const { segments, setSegments, open } = useLab();
+  const ds = survival.dataset;
+  const name = source.kind === "demo" && meta ? `${meta.name[locale]} · ${meta.kind[locale]}` : source.kind === "csv" ? source.name : "";
+  return (
+    <div className="grid gap-3 rounded-2xl border border-line bg-surface p-4">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <h1 className="text-xl font-bold tracking-tight">{name}</h1>
+        <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-semibold", ds.synthetic ? "bg-surface-2 text-ink-2" : "bg-accent-soft text-accent")}>
+          {ds.synthetic ? t("lab.synthetic") : t("lab.uploaded")}
+        </span>
+        <span className="num text-sm text-ink-3">
+          {t("lab.rows", { valid: num(ds.rows_valid, locale) })}
+          {ds.rows_invalid > 0 && ` · ${t("lab.rowsSkipped", { n: num(ds.rows_invalid, locale) })}`} · {t("lab.analysisDate", { date: dateLabel(ds.analysis_date, locale) })}
+        </span>
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <label className="sr-only" htmlFor="dataset-switch">
+            {t("lab.switch")}
+          </label>
+          <select
+            id="dataset-switch"
+            value={source.kind === "demo" ? source.id : "upload"}
+            onChange={(e) => {
+              const v = e.target.value;
+              if (v !== "upload") open({ kind: "demo", id: v as (typeof DEMO_IDS)[number] });
+              history.replaceState(null, "", v === "upload" ? "/lab?source=upload" : `/lab?dataset=${v}`);
+            }}
+            className="h-11 rounded-lg border border-line bg-surface px-3 text-sm font-semibold text-ink"
+          >
+            {DEMO_IDS.map((id) => (
+              <option key={id} value={id}>
+                {id === "umkm" ? "Kopi Pagi" : id === "komunitas" ? (locale === "id" ? "Kelas Kode Akhir Pekan" : "Weekend Code Club") : "KasirKu"}
+              </option>
+            ))}
+            {source.kind === "csv" && <option value="upload">{source.name}</option>}
+          </select>
+          <UploadFlow compact onAnalysed={(n) => { open({ kind: "csv", name: n }); history.replaceState(null, "", "/lab?source=upload"); }} />
+        </div>
+      </div>
+      {ds.segments.length > 1 && (
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t("lab.segments")}>
+          <span className="text-sm font-semibold text-ink-2">{t("lab.segments")}:</span>
+          {ds.segments.map((s) => {
+            const on = segments.includes(s.name);
+            return (
+              <button
+                key={s.name}
+                type="button"
+                aria-pressed={on}
+                aria-label={on ? t("lab.removeSegment", { name: s.name }) : t("lab.addSegment", { name: s.name })}
+                onClick={() => setSegments(on ? segments.filter((x) => x !== s.name) : [...segments, s.name])}
+                className={cn(
+                  "inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-sm",
+                  on ? "border-accent bg-accent-soft font-semibold text-ink" : "border-line text-ink-2 hover:border-ink-3",
+                )}
+              >
+                {s.name}
+                <span className="num text-xs text-ink-3">{num(s.customers, locale)}</span>
+                {on && <X aria-hidden className="size-3.5" />}
+              </button>
+            );
+          })}
+          {segments.length > 0 && (
+            <Button variant="ghost" onClick={() => setSegments([])}>
+              {t("lab.reset")}
+            </Button>
+          )}
+          {segments.length === 0 && <span className="text-xs text-ink-3">{t("lab.allSegments")}</span>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function AttentionBanner({ finding }: { finding: Finding }) {
+  const { t, locale } = useI18n();
+  const { setScenario } = useLab();
+  const stable = finding.type === "stable";
+  const sentence = t(`banner.${finding.type}` as MessageKey, {
+    cohort: monthLabel(finding.cohort, locale),
+    month: finding.month ?? "",
+    pct: pct(finding.hazard, locale),
+    ratio: finding.ratio ? `${num(finding.ratio, locale, 1)}×` : "",
+  });
+  const act = () => {
+    setScenario(stable ? { churn_change_pct: 0, price_change_pct: 5, cost_per_customer: 0 } : { churn_change_pct: -20, price_change_pct: 0, duration_months: 6 });
+    focusSimulator();
+  };
+  return (
+    <section
+      aria-labelledby="banner-label"
+      className={cn("flex flex-col gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center", stable ? "border-accent/40 bg-accent-soft" : "border-risk/40 bg-risk-soft")}
+    >
+      {stable ? <CircleCheck aria-hidden className="size-6 shrink-0 text-accent" /> : <TriangleAlert aria-hidden className="size-6 shrink-0 text-risk" />}
+      <div className="grid flex-1 gap-0.5">
+        <p id="banner-label" className="text-xs font-bold uppercase tracking-wide text-ink-2">
+          {t("banner.label")}
+        </p>
+        <p className="num text-base font-semibold text-ink sm:text-lg">{sentence}</p>
+      </div>
+      <Button size="lg" onClick={act} className="shrink-0">
+        {stable ? t("banner.actionStable") : t("banner.action")}
+      </Button>
+    </section>
+  );
+}
+
+export function ExplainPanel({ explain, loading }: { explain: Explain | null; loading: boolean }) {
+  const { t } = useI18n();
+  const { setScenario } = useLab();
+  if (!explain) {
+    return (
+      <section className="grid gap-2 rounded-2xl border border-line bg-surface p-4" aria-busy="true">
+        <div className="skeleton h-5 w-2/3" />
+        <div className="skeleton h-16 w-full" />
+      </section>
+    );
+  }
+  return (
+    <section aria-labelledby="ex-title" className="grid gap-3 rounded-2xl border border-line bg-surface p-4 sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="ex-title" className="text-sm font-bold uppercase tracking-wide text-ink-2">
+          {t("ex.title")}
+        </h2>
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-2.5 py-1 text-xs font-semibold text-ink-2" title={t("ex.why")}>
+          {explain.source === "claude" ? <Sparkles aria-hidden className="size-3.5 text-accent" /> : <Info aria-hidden className="size-3.5" />}
+          {t(`ex.source.${explain.source}` as MessageKey)}
+          {loading && <LoaderCircle aria-label={t("ex.loading")} className="size-3.5 animate-spin" />}
+        </span>
+      </div>
+      <p className="num text-lg font-semibold leading-snug text-balance">{explain.headline}</p>
+      <p className="num text-ink-2">{explain.summary}</p>
+      {explain.bullets.length > 0 && (
+        <ul className="num grid gap-1.5 text-sm text-ink-2">
+          {explain.bullets.map((b, i) => (
+            <li key={i} className="flex gap-2">
+              <span aria-hidden className="mt-2 size-1.5 shrink-0 rounded-full bg-ink-3" />
+              {b}
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="flex flex-wrap gap-2">
+        {explain.actions.map((a) => (
+          <Button
+            key={a.id}
+            variant={a.preset ? "primary" : "secondary"}
+            onClick={() => {
+              if (a.preset) {
+                setScenario(a.preset);
+                focusSimulator();
+              } else document.getElementById("forecast")?.scrollIntoView({ behavior: "smooth" });
+            }}
+          >
+            {a.label}
+          </Button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export function BacktestCard({ backtest }: { backtest: Backtest | null }) {
+  const { t, locale } = useI18n();
+  if (!backtest) {
+    return (
+      <section className="rounded-2xl border border-line bg-surface p-5">
+        <h2 className="text-lg font-semibold">{t("bt.mape")}</h2>
+        <p className="mt-1 text-ink-2">{t("bt.hidden")}</p>
+      </section>
+    );
+  }
+  const rows = backtest.cutoffs.flatMap((c) =>
+    c.points.map((p) => ({
+      cutoff: { value: c.cutoff, display: dateLabel(c.cutoff, locale) },
+      month: { value: p.month, display: monthLabel(p.month, locale) },
+      predicted: { value: p.predicted, display: num(p.predicted, locale) },
+      actual: { value: p.actual, display: num(p.actual, locale) },
+      band: { value: p.p10, display: `${num(p.p10, locale)}–${num(p.p90, locale)}` },
+      inside: { value: p.inside_80 ? 1 : 0, display: p.inside_80 ? t("bt.yes") : t("bt.no") },
+      ape: { value: p.ape, display: pct(p.ape, locale) },
+    })),
+  );
+  const tone = backtest.verdict === "poor" ? "text-risk" : backtest.verdict === "good" ? "text-accent" : "text-ink";
+  return (
+    <ChartCard
+      title={t(`bt.title.${backtest.verdict}` as MessageKey, { mape: pct(backtest.mape, locale) })}
+      subtitle={t("bt.sub", { cutoffs: backtest.cutoffs.length, points: backtest.points })}
+      alt={t(`bt.cal.${backtest.calibration}` as MessageKey)}
+      summary={t(`bt.cal.${backtest.calibration}` as MessageKey)}
+      table={{
+        caption: t("bt.sub", { cutoffs: backtest.cutoffs.length, points: backtest.points }),
+        filename: "langgeng-backtest.csv",
+        columns: [
+          { key: "cutoff", label: t("bt.cutoff") },
+          { key: "month", label: t("fc.history") },
+          { key: "predicted", label: t("bt.predicted"), numeric: true },
+          { key: "actual", label: t("bt.actual"), numeric: true },
+          { key: "band", label: t("fc.band", { p: 80 }), numeric: true },
+          { key: "inside", label: t("bt.inside") },
+          { key: "ape", label: t("bt.error"), numeric: true },
+        ],
+        rows,
+      }}
+    >
+      <dl className="grid grid-cols-3 gap-2">
+        {[
+          [t("bt.mape"), pct(backtest.mape, locale), t(`bt.verdict.${backtest.verdict}` as MessageKey), tone],
+          [t("bt.cov80"), pct(backtest.coverage_80, locale, 0), "", "text-ink"],
+          [t("bt.cov95"), pct(backtest.coverage_95, locale, 0), "", "text-ink"],
+        ].map(([label, value, note, cls]) => (
+          <div key={label} className="rounded-xl bg-surface-2 px-3 py-2">
+            <dt className="text-xs font-semibold text-ink-2">{label}</dt>
+            <dd className={cn("num text-xl font-bold", cls)}>
+              {value} {note && <span className="text-sm font-semibold">({note})</span>}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </ChartCard>
+  );
+}
+
+export function MethodFooter({ survival, forecast, backtest, meta }: { survival: Survival; forecast: Forecast | null; backtest: Backtest | null; meta: DemoMeta | null }) {
+  const { t, locale } = useI18n();
+  const warnings = survival.warnings;
+  return (
+    <section aria-labelledby="method-title" className="grid gap-3 rounded-2xl border border-line bg-surface-2/60 p-4 text-sm text-ink-2 sm:p-5">
+      <h2 id="method-title" className="text-base font-semibold text-ink">
+        {t("method.title")}
+      </h2>
+      <dl className="grid gap-2 sm:grid-cols-[10rem_1fr]">
+        <dt className="font-semibold text-ink">{t("method.dataset")}</dt>
+        <dd>{meta ? `${meta.name[locale]} — ${meta.description[locale]}` : survival.dataset.source}</dd>
+        <dt className="font-semibold text-ink">{t("method.date")}</dt>
+        <dd>{dateLabel(survival.analysis_date, locale)}</dd>
+        <dt className="font-semibold text-ink">Kaplan–Meier</dt>
+        <dd>{survival.method}</dd>
+        <dt className="font-semibold text-ink">{t("method.finding")}</dt>
+        <dd>
+          {survival.finding.test}
+          {survival.finding.p_value !== null && ` (p = ${survival.finding.p_value.toExponential(1)}, α/m = ${survival.finding.alpha_bonferroni?.toExponential(1)}, m = ${survival.finding.comparisons})`}
+        </dd>
+        {forecast && (
+          <>
+            <dt className="font-semibold text-ink">Forecast</dt>
+            <dd>{forecast.method}</dd>
+          </>
+        )}
+        {backtest && (
+          <>
+            <dt className="font-semibold text-ink">Backtest</dt>
+            <dd>{backtest.method}</dd>
+          </>
+        )}
+      </dl>
+      {warnings.length > 0 && (
+        <ul className="grid gap-1">
+          {warnings.map((w, i) => (
+            <li key={i} className="flex gap-2">
+              <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-risk" />
+              {t(`warn.${w.code}` as MessageKey, Object.fromEntries(Object.entries(w.params).map(([k, v]) => [k, Array.isArray(v) ? v.join(", ") : String(v)])))}
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <ButtonLink href="/limits" variant="secondary">
+          {t("method.limits")}
+        </ButtonLink>
+        <Link href="/report" className="sr-only">
+          {t("nav.report")}
+        </Link>
+      </div>
+    </section>
+  );
+}

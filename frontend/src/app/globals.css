@@ -1,0 +1,200 @@
+@import "tailwindcss";
+@import "@fontsource-variable/source-sans-3";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Light "paper" theme. Chart colors validated for colorblind separation and >= 3:1 contrast
+   on --surface (accent #0E7A5A vs risk #C2410C; dark: #34B08A vs #E87C4E). */
+:root {
+  --page: #f6f3ec;
+  --surface: #fffdf9;
+  --surface-2: #f1ede4;
+  --line: #e3ded3;
+  --hairline: #ebe6dc;
+  --ink: #1f2421;
+  --ink-2: #4f554f;
+  --ink-3: #6b7069;
+  --accent: #0e7a5a;
+  --accent-strong: #0a6149;
+  --accent-soft: #e3f1ea;
+  --on-accent: #ffffff;
+  --risk: #c2410c;
+  --risk-soft: #fbeadf;
+  --muted-series: #8f8b81;
+  --band-95: #dcefe5;
+  --band-80: #bee1ce;
+  --band-50: #9ad0b4;
+  --focus: #0e7a5a;
+  /* Heatmap: one hue, light -> dark = fewer -> more customers still active. */
+  --heat-0: #f3f8f4;
+  --heat-1: #dceee3;
+  --heat-2: #bcdfcb;
+  --heat-3: #93cbad;
+  --heat-4: #62b08a;
+  --heat-5: #2a835e;
+  --heat-6: #0e6a4c;
+  --heat-ink-0: #1f2421;
+  --heat-ink-1: #1f2421;
+  --heat-ink-2: #1f2421;
+  --heat-ink-3: #1f2421;
+  --heat-ink-4: #1f2421;
+  --heat-ink-5: #ffffff;
+  --heat-ink-6: #ffffff;
+  color-scheme: light;
+}
+
+.dark {
+  --page: #121512;
+  --surface: #1a1d1a;
+  --surface-2: #222622;
+  --line: #30352f;
+  --hairline: #282c27;
+  --ink: #ecede8;
+  --ink-2: #bcc0b7;
+  --ink-3: #9a9f96;
+  --accent: #34b08a;
+  --accent-strong: #4cc59f;
+  --accent-soft: #173229;
+  --on-accent: #06140f;
+  --risk: #e87c4e;
+  --risk-soft: #3a2117;
+  --muted-series: #7c8077;
+  --band-95: #1c3a2e;
+  --band-80: #22503d;
+  --band-50: #2a684e;
+  --focus: #4cc59f;
+  --heat-0: #1d2621;
+  --heat-1: #203329;
+  --heat-2: #244333;
+  --heat-3: #29573f;
+  --heat-4: #2b6447;
+  --heat-5: #2f7650;
+  --heat-6: #5cb886;
+  --heat-ink-0: #ecede8;
+  --heat-ink-1: #ecede8;
+  --heat-ink-2: #ecede8;
+  --heat-ink-3: #ecede8;
+  --heat-ink-4: #ecede8;
+  --heat-ink-5: #ecede8;
+  --heat-ink-6: #06140f;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: "Source Sans 3 Variable", "Source Sans 3", ui-sans-serif, system-ui, sans-serif;
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-hairline: var(--hairline);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+  --color-risk: var(--risk);
+  --color-risk-soft: var(--risk-soft);
+  --color-muted-series: var(--muted-series);
+}
+
+html {
+  scroll-padding-top: 5rem;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.5;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+table,
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+::selection {
+  background: var(--accent-soft);
+}
+
+/* Native range input: 44px touch target, accent thumb. */
+input[type="range"] {
+  accent-color: var(--accent);
+  height: 2.75rem;
+  cursor: pointer;
+}
+
+.skeleton {
+  background: linear-gradient(90deg, var(--surface-2), var(--hairline), var(--surface-2));
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+  border-radius: 8px;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+.fade-in {
+  animation: fade-in 200ms ease-out both;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+dialog::backdrop {
+  background: rgb(10 12 10 / 0.45);
+}
+
+/* Recharts: keep the keyboard focus ring visible on the chart surface. */
+.recharts-wrapper:focus-visible,
+.recharts-surface:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+    color: #000;
+  }
+}
