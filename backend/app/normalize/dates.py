@@ -6,19 +6,19 @@ the same day m months later, clamped to the end of shorter months (Jan 31 -> Feb
 
 import calendar
 import re
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
-_ISO = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_ISO = re.compile(r"^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$")
 _DAY_FIRST = re.compile(r"^\d{1,2}[/.-]\d{1,2}[/.-]\d{4}$")
 
 
 def parse_iso_date(text: str) -> date | None:
-    """Strict YYYY-MM-DD; anything else returns None so the caller can report the row."""
+    """Keep the written calendar day of a valid ISO date or timestamp."""
     s = text.strip()
     if not _ISO.match(s):
         return None
     try:
-        return date.fromisoformat(s)
+        return datetime.fromisoformat(s).date()
     except ValueError:
         return None
 

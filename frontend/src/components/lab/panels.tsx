@@ -152,7 +152,11 @@ export function AttentionBanner({ finding }: { finding: Finding }) {
 }
 
 /** Forecast and backtest warnings arrive as English sentences; known ones get a code so they translate. */
-function engineWarning(text: string): { code: string; params: Record<string, string>; message: string } {
+export function engineWarning(text: string): { code: string; params: Record<string, string>; message: string } {
+  const gap = text.match(/^PARTIAL_MONTH_GAP: history ends ([\d-]+), projection starts from ([\d-]+)/);
+  if (gap) return { code: "PARTIAL_MONTH_GAP", params: { end: gap[1], date: gap[2] }, message: text };
+  const cell = text.match(/^COHORT_SPIKE_EXCLUDED: baseline omits ([\d-]+) at age (\d+)/);
+  if (cell) return { code: "COHORT_SPIKE_EXCLUDED", params: { cohort: cell[1], age: cell[2] }, message: text };
   const fc = text.match(/^Only (\d+) months of customer age have at least (\d+) customers at risk/);
   if (fc) return { code: "FC_SHORT_AGES", params: { months: fc[1], min: fc[2] }, message: text };
   const bt = text.match(/^Only (\d+) forecast points were testable/);

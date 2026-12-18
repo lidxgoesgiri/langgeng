@@ -1,0 +1,100 @@
+{
+  "source": "https://raw.githubusercontent.com/IBM-Labs/telco-customer-churn-on-icp4d/d5371f5d83a446ad5673cbcca3b814b926491f8a/data/Telco-Customer-Churn.csv",
+  "repository_license": "Apache-2.0",
+  "sha256": "16320c9c1ec72448db59aa0a26a0b95401046bef5d02fd3aeb906448e3055e91",
+  "rows": 7043,
+  "analysis_date": "2026-01-01",
+  "dates": "Reconstructed from integer tenure. All exits placed at the snapshot date.",
+  "limitations": "Illustrative sample. Cohort and age are coupled by construction. Findings and projections are pipeline checks only. No historical backtest or causal inference.",
+  "median_months": null,
+  "km": [
+    {
+      "month": 1,
+      "at_risk": 7032,
+      "churned": 380,
+      "censored": 233,
+      "survival": 0.945961,
+      "ci_low": 0.940418,
+      "ci_high": 0.951002,
+      "hazard": 0.054039
+    },
+    {
+      "month": 12,
+      "at_risk": 4974,
+      "churned": 38,
+      "censored": 79,
+      "survival": 0.8432,
+      "ci_low": 0.834169,
+      "ci_high": 0.851783,
+      "hazard": 0.00764
+    },
+    {
+      "month": 24,
+      "at_risk": 3927,
+      "churned": 23,
+      "censored": 71,
+      "survival": 0.788736,
+      "ci_low": 0.778313,
+      "ci_high": 0.798735,
+      "hazard": 0.005857
+    },
+    {
+      "month": 36,
+      "at_risk": 3051,
+      "churned": 10,
+      "censored": 40,
+      "survival": 0.748545,
+      "ci_low": 0.737079,
+      "ci_high": 0.759597,
+      "hazard": 0.003278
+    }
+  ],
+  "finding": {
+    "type": "cohort_spike",
+    "cohort": "2025-12",
+    "month": 1,
+    "lost_customers": 380,
+    "at_risk": 613,
+    "hazard": 0.619902,
+    "comparison_hazard": 0.0,
+    "ratio": null,
+    "excess_customers": 380.0,
+    "p_value": 0.0,
+    "alpha_bonferroni": 1.85e-05,
+    "comparisons": 2698,
+    "test": "one-sided Fisher exact test vs all other cohorts at the same age; Bonferroni-corrected; largest excess loss wins"
+  },
+  "log_rank": {
+    "by": "plan",
+    "groups": [
+      {
+        "name": "Month-to-month",
+        "customers": 3875,
+        "observed": 1655.0,
+        "expected": 708.446,
+        "median_lifetime_months": 35
+      },
+      {
+        "name": "One year",
+        "customers": 1473,
+        "observed": 166.0,
+        "expected": 470.728,
+        "median_lifetime_months": null
+      },
+      {
+        "name": "Two year",
+        "customers": 1695,
+        "observed": 48.0,
+        "expected": 689.827,
+        "median_lifetime_months": null
+      }
+    ],
+    "chi2": 2352.873,
+    "df": 2,
+    "p_value": 0.0,
+    "left_out": [],
+    "test": "log-rank (Mantel-Haenszel) test over months of customer life"
+  },
+  "illustrative_next_active": 5419.033,
+  "backtest": null
+}

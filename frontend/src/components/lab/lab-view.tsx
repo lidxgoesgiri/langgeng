@@ -17,7 +17,7 @@ import { LabProvider, useLab } from "@/lib/store";
 
 import { GroupCompareCard } from "./group-compare";
 import { KpiStrip } from "./kpi-strip";
-import { AttentionBanner, BacktestCard, DatasetBar, ExplainPanel, MethodFooter } from "./panels";
+import { AttentionBanner, BacktestCard, DatasetBar, engineWarning, ExplainPanel, MethodFooter } from "./panels";
 import { Simulator } from "./simulator";
 
 function defaultHighlight(cohorts: Cohort[], finding: Finding): string | null {
@@ -199,7 +199,11 @@ function ForecastCard() {
     <ChartCard
       id="forecast"
       title={t(end.active.expected >= start ? "fc.title.up" : "fc.title.down", vars)}
-      subtitle={t("fc.sub", { draws: fc.assumptions.draws })}
+      subtitle={[
+        t("fc.sub", { draws: fc.assumptions.draws }),
+        ...fc.warnings.map(engineWarning).flatMap(({ code, params }) =>
+          code === "PARTIAL_MONTH_GAP" || code === "COHORT_SPIKE_EXCLUDED" ? [t(code === "PARTIAL_MONTH_GAP" ? "warn.PARTIAL_MONTH_GAP" : "warn.COHORT_SPIKE_EXCLUDED", params)] : []),
+      ].join(". ")}
       alt={t("fc.alt", { start: num(start, locale), end: vars.value, month: vars.month, lo: num(end.active.p10, locale), hi: num(end.active.p90, locale) })}
       summary={`${t("fc.summary")} ${t("fc.assumption", { n: num(fc.assumptions.new_customers_per_month, locale, 1), source: sourceLabel(fc.assumptions.new_customers_source, t) })}`}
       legend={

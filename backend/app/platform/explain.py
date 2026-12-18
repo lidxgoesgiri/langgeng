@@ -113,7 +113,7 @@ def _pct(share: float | None, locale: str) -> str:
 
 
 # Symbol before the amount, per currency and locale; a plain-number CSV gets none.
-_SYMBOL = {"IDR": {"id": "Rp", "en": "IDR "}, "USD": "$", "EUR": "€", "GBP": "£"}
+_SYMBOL = {"IDR": {"id": "Rp", "en": "IDR\u00a0"}, "USD": "$", "EUR": "€", "GBP": "£"}
 
 
 def _money(value: float, locale: str, currency: str | None = "IDR", exact: bool = False) -> str:
@@ -146,7 +146,7 @@ def build_facts(survival: dict, forecast: dict | None, locale: str) -> dict[str,
         "mrr": _money(k["mrr"], locale, currency),
         "mrr_at_risk": _money(k["mrr_at_risk"], locale, currency),
         "median_lifetime": (
-            f"{k['median_lifetime_months']} " + ("bulan" if locale == "id" else "months")
+            str(k["median_lifetime_months"])
             if k["median_lifetime_months"] is not None
             else ""  # not reached: no fact, so the model cannot build a claim on a non-number
         ),
@@ -251,7 +251,7 @@ MEANINGS: dict[str, str] = {
     "monthly_churn": "share of the customers active at the start of the last complete calendar month who left before it ended",
     "mrr": "monthly recurring revenue of all active customers",
     "mrr_at_risk": "revenue expected to be lost next month across all active customers (each customer's monthly value times their churn hazard); business-wide, not tied to any one cohort",
-    "median_lifetime": "month of customer life by which half of all customers have left (pooled Kaplan–Meier)",
+    "median_lifetime": "month number only (write month {median_lifetime}) by which half of all customers have left (pooled Kaplan–Meier)",
     "cohort": "join month of the cohort the finding is about",
     "lost_customers": "of the {at_risk}, the customers who left during that month",
     "lost_pct": "{lost_customers} divided by {at_risk}",

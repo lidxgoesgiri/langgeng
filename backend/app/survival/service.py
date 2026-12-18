@@ -1,4 +1,4 @@
-from app.forecast.engine import hazard_table
+from app.forecast.engine import baseline_table
 from app.ingest.service import Dataset, warning
 from app.survival.engine import SMALL_COHORT, cohort_curves, median_lifetime, pooled_curve
 from app.survival.findings import ANOMALY_RULE, anomalies, headline_finding
@@ -16,7 +16,8 @@ METHOD = (
 def survival_payload(ds: Dataset) -> dict:
     cohorts = cohort_curves(ds.customers, ds.analysis_date)
     pooled = pooled_curve(ds.customers, ds.analysis_date)
-    table = hazard_table(ds.customers, ds.analysis_date)
+    finding = headline_finding(cohorts, pooled)
+    table = baseline_table(cohorts, pooled, finding)
     median = median_lifetime(pooled)
     warnings = list(ds.warnings)
     for c in cohorts:
@@ -41,7 +42,7 @@ def survival_payload(ds: Dataset) -> dict:
         },
         "anomalies": anomalies(cohorts),
         "anomaly_rule": ANOMALY_RULE,
-        "finding": headline_finding(cohorts, pooled),
+        "finding": finding,
         "kpis": kpis(ds.customers, ds.analysis_date, table, median),
         "log_rank": {by: compare(ds.customers, ds.analysis_date, by) for by in ("plan", "segment")},
         "warnings": warnings,

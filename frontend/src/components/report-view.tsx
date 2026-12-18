@@ -32,7 +32,7 @@ function Markdown({ text }: { text: string }) {
       const cells = (l: string) => l.slice(1, -1).split("|").map((c) => c.trim());
       const align = cells(block[1] ?? "").map((c) => (c.endsWith(":") ? "right" : "left"));
       out.push(
-        <div key={i} className="my-3 overflow-x-auto">
+        <div key={i} tabIndex={0} role="region" aria-label={cells(block[0]).join(", ")} className="my-3 overflow-x-auto focus-visible:outline-2 focus-visible:outline-brand">
           <table className="w-full border-collapse text-sm">
             <thead>
               <tr>

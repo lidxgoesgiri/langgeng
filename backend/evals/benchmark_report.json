@@ -1,5 +1,5 @@
 {
- "engine_version": "langgeng-engine-1.0",
+ "engine_version": "langgeng-engine-1.1",
  "summary": {
   "cases": 6,
   "passed": 6
@@ -224,16 +224,16 @@
  ],
  "forecast_backtest": {
   "umkm": {
-   "mape": 0.058787,
-   "coverage_80": 0.722222,
+   "mape": 0.054818,
+   "coverage_80": 0.666667,
    "coverage_95": 0.888889,
    "verdict": "fair",
-   "calibration": "calibrated",
+   "calibration": "overconfident",
    "points": 18
   },
   "komunitas": {
    "mape": 0.05295,
-   "coverage_80": 0.388889,
+   "coverage_80": 0.5,
    "coverage_95": 0.555556,
    "verdict": "fair",
    "calibration": "overconfident",

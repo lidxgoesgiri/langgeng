@@ -27,7 +27,8 @@ from app.normalize.dates import (
     previous_complete_month,
 )
 from app.platform.apperr import INSUFFICIENT_HISTORY, AppError
-from app.survival.engine import kaplan_meier, to_spell
+from app.survival.engine import CohortCurve, KMPoint, cohort_curves, pooled_curve
+from app.survival.findings import headline_finding
 
 MIN_AT_RISK = 10  # ages with fewer customers at risk are too noisy to project from
 TAIL_AGES = 3
@@ -58,25 +59,41 @@ class HazardTable:
     hazard: tuple[float, ...]
     tail: float
     max_age: int
+    excluded: tuple[str, int] | None = None
 
     def at(self, age: int) -> float:
         return self.hazard[age] if age <= self.max_age else self.tail
 
 
 def hazard_table(customers: list[Customer], analysis_date: date) -> HazardTable:
-    curve = kaplan_meier([to_spell(c, analysis_date) for c in customers])
-    max_age = 0
-    for p in curve[1:]:
-        if p.at_risk < MIN_AT_RISK:
+    # Refit on this snapshot only, including each rolling backtest cutoff.
+    curve = pooled_curve(customers, analysis_date)
+    cohorts = cohort_curves(customers, analysis_date)
+    return baseline_table(cohorts, curve, headline_finding(cohorts, curve))
+
+
+def baseline_table(cohorts: list[CohortCurve], curve: list[KMPoint], finding: dict) -> HazardTable:
+    # Preserve the pooled tail (including small cohorts) and all other ages.
+    excluded = None
+    events = []
+    at_risk = []
+    for p in curve:
+        d, n = p.churned, p.at_risk
+        if finding["type"] == "cohort_spike" and p.month == finding["month"]:
+            cell = next(c for c in cohorts if c.cohort == finding["cohort"]).curve[p.month]
+            d -= cell.churned
+            n -= cell.at_risk
+            excluded = (finding["cohort"], p.month)
+        if p.month and n < MIN_AT_RISK:
             break
-        max_age = p.month
-    events = tuple(p.churned for p in curve[: max_age + 1]) or (0,)
-    at_risk = tuple(p.at_risk for p in curve[: max_age + 1]) or (len(customers),)
+        events.append(d)
+        at_risk.append(n)
+    max_age = max(0, len(events) - 1)
     hazard = tuple([0.0] + [events[a] / at_risk[a] for a in range(1, max_age + 1)])
     tail_ages = range(max(1, max_age - TAIL_AGES + 1), max_age + 1)
     n = sum(at_risk[a] for a in tail_ages)
     tail = sum(events[a] for a in tail_ages) / n if n else 0.0
-    return HazardTable(events, at_risk, hazard, tail, max_age)
+    return HazardTable(tuple(events), tuple(at_risk), hazard, tail, max_age, excluded)
 
 
 def history_periods(customers: list[Customer], analysis_date: date) -> int:
@@ -133,10 +150,14 @@ def arrival_dispersion(customers: list[Customer], analysis_date: date) -> float 
 
 
 def build_basis(
-    customers: list[Customer], analysis_date: date, new_per_month: float | None = None
+    customers: list[Customer],
+    analysis_date: date,
+    new_per_month: float | None = None,
+    *,
+    table: HazardTable | None = None,
 ) -> dict:
     """Everything the simulator needs, in plain JSON so the browser can run the same projection."""
-    table = hazard_table(customers, analysis_date)
+    table = table or hazard_table(customers, analysis_date)
     groups: dict[int, list[float]] = {}
     for c in customers:
         if is_active(c, analysis_date):
@@ -338,7 +359,7 @@ def forecast(
             f"Too few customers to estimate monthly churn: month 1 needs at least {MIN_AT_RISK} customers at risk.",
             details=[{"min_at_risk": MIN_AT_RISK}],
         )
-    basis = build_basis(customers, analysis_date, new_per_month)
+    basis = build_basis(customers, analysis_date, new_per_month, table=table)
     expected = project(basis, horizon, [1.0] * horizon, 1.0)
     seed = seed_for(fingerprint, str(horizon), repr(basis["new_per_month"]), str(draws))
     bands = monte_carlo(table, basis, horizon, draws, seed)
@@ -361,6 +382,15 @@ def forecast(
             }
         )
     warnings = []
+    excluded = []
+    if table.excluded:
+        cohort, age = table.excluded
+        excluded.append({"cohort": cohort, "month": age})
+        warnings.append(f"COHORT_SPIKE_EXCLUDED: baseline omits {cohort} at age {age} only.")
+    if start < analysis_date:
+        warnings.append(
+            f"PARTIAL_MONTH_GAP: history ends {start}, projection starts from {analysis_date}."
+        )
     if table.max_age < horizon:
         warnings.append(
             f"Only {table.max_age} months of customer age have at least {MIN_AT_RISK} customers at risk; older ages reuse the last observed hazard."
@@ -377,6 +407,7 @@ def forecast(
             if basis["arrival_dispersion"]
             else None,
             "draws": draws,
+            "excluded_cohort_cells": excluded,
             "tail_hazard": round(table.tail, 6),
             "max_reliable_age": table.max_age,
             "seed": seed,

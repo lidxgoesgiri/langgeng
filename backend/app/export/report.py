@@ -195,7 +195,16 @@ def build_report(
                 f"- {t['by'][r['by']]}: χ² = {_num(r['chi2'], locale, 1)}, df = {r['df']}, "
                 f"p = {r['p_value']:.2g} · {groups} ({t['oe']})"
             )
-        lines.append("")
+            if r["left_out"]:
+                label = "Dikecualikan" if locale == "id" else "Excluded"
+                lines.append(f"  - {label} (n < 30 / top 8): {', '.join(r['left_out'])}")
+        threshold = 0.05 / len(tests)
+        note = (
+            "Waktu bergabung bisa memengaruhi hasil. Ambang Bonferroni"
+            if locale == "id"
+            else "Join dates may confound the comparison. Bonferroni threshold"
+        )
+        lines += ["", f"{note} = {threshold:g}", ""]
 
     median = (
         f"{k['median_lifetime_months']} {t['months']}"

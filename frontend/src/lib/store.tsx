@@ -42,8 +42,13 @@ const CSV_NAME_KEY = "langgeng:csv-name";
 const STATE_KEY = "langgeng:lab";
 
 export function stashCsv(name: string, csv: string) {
-  sessionStorage.setItem(CSV_KEY, csv);
-  sessionStorage.setItem(CSV_NAME_KEY, name);
+  try {
+    sessionStorage.setItem(CSV_NAME_KEY, name);
+    sessionStorage.setItem(CSV_KEY, csv);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export type SavedLab = { source: LabSource; segments: string[]; scenario: ScenarioParams; currency?: string | null };
@@ -208,7 +213,13 @@ export function LabProvider({ children }: { children: ReactNode }) {
   const currency = data?.survival.dataset.currency ?? null;
   // Remember what the lab shows so /report can rebuild the same analysis.
   useEffect(() => {
-    if (source) sessionStorage.setItem(STATE_KEY, JSON.stringify({ source, segments, scenario, currency }));
+    if (!source) return;
+    try {
+      sessionStorage.setItem(STATE_KEY, JSON.stringify({ source, segments, scenario, currency }));
+    } catch {
+      // Never show a report for a previous scenario when the current one could not be saved.
+      try { sessionStorage.removeItem(STATE_KEY); } catch { /* Storage disabled */ }
+    }
   }, [source, segments, scenario, currency]);
 
   const setScenario = useCallback((p: Partial<ScenarioParams>) => setScenarioState((s) => ({ ...s, ...p })), []);

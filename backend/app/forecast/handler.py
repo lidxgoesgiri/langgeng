@@ -18,7 +18,10 @@ class ForecastRequest(AnalysisRequest):
 
 @router.post("/forecast")
 def forecast_route(body: ForecastRequest, request: Request) -> dict:
-    """Expected active customers, churn and MRR with 50/80/95% prediction intervals."""
+    """Expected active customers, churn and MRR with 50/80/95% prediction intervals.
+
+    assumptions.excluded_cohort_cells lists the isolated cohort and age omitted from
+    baseline hazards. PARTIAL_MONTH_GAP identifies a mid-month snapshot in warnings."""
     ratelimit.enforce(ratelimit.ANALYSIS, request)
     ds = resolve(body)
     request.state.rows = ds.rows_total
