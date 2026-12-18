@@ -6,7 +6,7 @@ Built for the owners who run a coffee subscription, a learning community or a sm
 
 ![Langgeng lab: finding banner, KPI strip, cohort heatmap and simulator](docs/screenshots/lab.png)
 
-**Try it:** open the lab with a synthetic example in one click, no login. Live demo link: added at deployment. Locally: see [Run it](#run-it).
+**Try it live:** [langgeng-lab.vercel.app](https://langgeng-lab.vercel.app) opens the lab with a synthetic example in one click, no login. API and its OpenAPI docs: [langgeng-api.vercel.app/docs](https://langgeng-api.vercel.app/docs). Locally: see [Run it](#run-it).
 
 ---
 
@@ -77,6 +77,7 @@ The explanation panel uses Claude through the Anthropic API (`claude-opus-5-5` b
 | Eval cases: healthy business, leaking cohort, age cliff, dirty data, too little history, small cohort | `cd backend && uv run python cmd/eval.py` | 6/6 pass |
 | Browser simulator equals the Python engine, bit for bit | `cd frontend && pnpm test` | 5 passed |
 | Golden path, messy CSV upload, language switch, axe WCAG 2.2 AA (0 serious/critical) on desktop and mobile, light and dark | `cd frontend && pnpm build && pnpm test:e2e` | 18 passed |
+| Golden path, messy CSV upload and language switch against the deployed app, desktop and mobile | `cd frontend && pnpm test:live` | 6 passed (18 Dec 2026) |
 | Lint and types | `uv run ruff check .` · `pnpm lint` · `pnpm typecheck` | clean |
 
 ## Run it
@@ -96,6 +97,8 @@ pnpm dev            # or: pnpm build && pnpm start (static export)
 ```
 
 Optional: set `ANTHROPIC_API_KEY` for the API to let Claude write the explanations; see `backend/.env.example`. The web app reads the API address from `NEXT_PUBLIC_API_URL` (`frontend/.env.example`).
+
+Deploy: each folder is its own Vercel project (`backend/vercel.json` selects the FastAPI preset, `frontend/vercel.json` the Next.js preset). The API needs `HMAC_SECRET` and `LANGGENG_CORS_ORIGINS` (plus `ANTHROPIC_API_KEY` for Claude); the web app needs `NEXT_PUBLIC_API_URL`.
 
 CSV format: one row per customer with `customer_id`, `join_date` (YYYY-MM-DD) and `monthly_value`; optional `churn_date`, `last_active_date`, `segment`, `plan`. Limits: 4 MB, 50,000 rows, 20 segments. Problem rows are reported with their line number and a fix; valid rows are still analysed.
 
