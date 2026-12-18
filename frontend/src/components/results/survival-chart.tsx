@@ -85,6 +85,15 @@ export function SurvivalChart({
     return () => clearTimeout(id);
   });
   const showLines = !drawing || inView;
+  // After the first paint, a new dataset, segment or cohort morphs the curves for 400 ms instead of redrawing them.
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    // Wait past Recharts' zero-length first animation, or the longer duration would replay the draw.
+    const id = setTimeout(() => setSettled(true), 250);
+    return () => clearTimeout(id);
+  }, []);
+  // Animation stays on (a later switch would replay the draw); the first paint just gets no duration.
+  const morphMs = drawing || settled ? 400 : 0;
   const rows = survivalRows(cohorts, hl);
   const lastMonth = rows.length - 1;
   const hlEnd = hl ? hl.curve[Math.min(hl.curve.length - 1, lastMonth)] : undefined;
@@ -128,23 +137,23 @@ export function SurvivalChart({
         {showLines &&
           cohorts
             .filter((c) => c.cohort !== highlight)
-            .map((c) => (
+            .map((c, i) => (
               <Line
-                key={c.cohort}
+                key={i} // by position, so a new dataset morphs the existing lines rather than drawing new ones
                 dataKey={c.cohort}
                 type="stepAfter"
                 stroke="var(--muted-series)"
                 strokeWidth={1.25}
                 dot={false}
                 activeDot={false}
-                isAnimationActive={drawing}
-                animationDuration={400}
+                isAnimationActive={!reduce}
+                animationDuration={morphMs}
                 animationEasing={EASE_OUT}
                 connectNulls={false}
               />
             ))}
         {hl && (
-          <Area dataKey="band" type="stepAfter" stroke="none" fill="var(--brand)" fillOpacity={0.14} isAnimationActive={false} activeDot={false} />
+          <Area dataKey="band" type="stepAfter" stroke="none" fill="var(--brand)" fillOpacity={0.14} isAnimationActive={!reduce} animationDuration={drawing ? 0 : morphMs} animationEasing={EASE_OUT} activeDot={false} />
         )}
         {hl && showLines && (
           <Line
@@ -154,9 +163,9 @@ export function SurvivalChart({
             strokeWidth={2.75}
             dot={false}
             activeDot={{ r: 5, fill: "var(--brand)", stroke: "var(--surface)", strokeWidth: 2 }}
-            isAnimationActive={drawing}
-            animationBegin={400}
-            animationDuration={400}
+            isAnimationActive={!reduce}
+            animationBegin={drawing ? 400 : 0}
+            animationDuration={morphMs}
             animationEasing={EASE_OUT}
             onAnimationEnd={drawing ? finish : undefined}
           />

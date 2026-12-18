@@ -50,7 +50,9 @@ function Skeleton() {
 
 function SurvivalCard({ survival }: { survival: Survival }) {
   const { t, locale } = useI18n();
-  const { highlight, setHighlight } = useLab();
+  const { highlight: picked, setHighlight } = useLab();
+  // Until the new dataset's default is stored, show it anyway so the highlighted curve morphs instead of vanishing.
+  const highlight = picked ?? defaultHighlight(survival.cohorts, survival.finding);
   const f = survival.finding;
   const hl = survival.cohorts.find((c) => c.cohort === highlight);
   const last = survival.pooled.curve[Math.min(12, survival.pooled.curve.length - 1)];
@@ -119,7 +121,8 @@ function SurvivalCard({ survival }: { survival: Survival }) {
 
 function HeatmapCard({ survival }: { survival: Survival }) {
   const { t, locale } = useI18n();
-  const { highlight, setHighlight } = useLab();
+  const { highlight: picked, setHighlight } = useLab();
+  const highlight = picked ?? defaultHighlight(survival.cohorts, survival.finding);
   const f = survival.finding;
   const months = [0, 1, 2, 3, 6, 12];
   const rows = survival.cohorts.map((c) => ({

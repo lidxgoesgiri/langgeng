@@ -5,12 +5,16 @@ import { type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 import { ToggleGroup as ToggleGroupPrimitive } from "radix-ui"
 
+import { SelectionIndicator } from "@/components/ui/selection-indicator"
 import { toggleVariants } from "@/components/ui/toggle"
 
 const ToggleGroupContext = React.createContext<
   VariantProps<typeof toggleVariants> & {
     spacing?: number
     orientation?: "horizontal" | "vertical"
+    /** layoutId of the sliding pill: single-choice segmented groups only. */
+    indicator?: string
+    selected?: string
   }
 >({
   size: "default",
@@ -32,6 +36,9 @@ function ToggleGroup({
     spacing?: number
     orientation?: "horizontal" | "vertical"
   }) {
+  const id = React.useId()
+  const segmented = props.type === "single" && (variant ?? "default") === "default"
+  const selected = props.type === "single" ? props.value : undefined
   return (
     <ToggleGroupPrimitive.Root
       data-slot="toggle-group"
@@ -47,7 +54,7 @@ function ToggleGroup({
       {...props}
     >
       <ToggleGroupContext.Provider
-        value={{ variant, size, spacing, orientation }}
+        value={{ variant, size, spacing, orientation, indicator: segmented ? id : undefined, selected }}
       >
         {children}
       </ToggleGroupContext.Provider>
@@ -77,10 +84,13 @@ function ToggleGroupItem({
           variant: context.variant || variant,
           size: context.size || size,
         }),
+        // The sliding pill replaces the per-item "on" background.
+        context.indicator && "relative isolate data-[state=on]:bg-transparent data-[state=on]:shadow-none dark:data-[state=on]:bg-transparent",
         className
       )}
       {...props}
     >
+      {context.indicator && props.value === context.selected && <SelectionIndicator layoutId={context.indicator} />}
       {children}
     </ToggleGroupPrimitive.Item>
   )

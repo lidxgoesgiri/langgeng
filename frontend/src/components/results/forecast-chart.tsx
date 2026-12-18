@@ -1,5 +1,7 @@
 "use client";
 
+import { useReducedMotion } from "motion/react";
+import { useEffect, useState } from "react";
 import { Area, CartesianGrid, ComposedChart, Label, Line, ReferenceLine, Tooltip, XAxis, YAxis } from "recharts";
 
 import type { Forecast, Locale } from "@/lib/api/types";
@@ -71,6 +73,15 @@ function ForecastTooltip({ active, payload, locale, t }: { active?: boolean; pay
 }
 
 export function ForecastChart({ forecast, height = 300 }: { forecast: Forecast; height?: number }) {
+  // A new dataset or segment morphs the bands and lines for 400 ms; the first paint stays still.
+  const reduce = useReducedMotion();
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    // Wait past Recharts' zero-length first animation, or the longer duration would replay the draw.
+    const id = setTimeout(() => setSettled(true), 250);
+    return () => clearTimeout(id);
+  }, []);
+  const morph = { isAnimationActive: !reduce, animationDuration: settled ? 400 : 0, animationEasing: "cubic-bezier(0.22, 1, 0.36, 1)" } as const;
   const { t, locale } = useI18n();
   const rows = forecastRows(forecast);
   const today = forecast.history[forecast.history.length - 1]?.month;
@@ -95,10 +106,10 @@ export function ForecastChart({ forecast, height = 300 }: { forecast: Forecast; 
           tickLine={false}
           width={56}
         />
-        <Area dataKey="b95" stroke="none" fill="var(--band-95)" fillOpacity={1} isAnimationActive={false} activeDot={false} />
-        <Area dataKey="b80" stroke="none" fill="var(--band-80)" fillOpacity={1} isAnimationActive={false} activeDot={false} />
-        <Area dataKey="b50" stroke="none" fill="var(--band-50)" fillOpacity={1} isAnimationActive={false} activeDot={false} />
-        <Line dataKey="actual" stroke="var(--ink)" strokeWidth={2} dot={false} isAnimationActive={false} connectNulls={false} />
+        <Area dataKey="b95" stroke="none" fill="var(--band-95)" fillOpacity={1} {...morph} activeDot={false} />
+        <Area dataKey="b80" stroke="none" fill="var(--band-80)" fillOpacity={1} {...morph} activeDot={false} />
+        <Area dataKey="b50" stroke="none" fill="var(--band-50)" fillOpacity={1} {...morph} activeDot={false} />
+        <Line dataKey="actual" stroke="var(--ink)" strokeWidth={2} dot={false} {...morph} connectNulls={false} />
         <Line
           dataKey="expected"
           stroke="var(--brand)"
@@ -106,7 +117,7 @@ export function ForecastChart({ forecast, height = 300 }: { forecast: Forecast; 
           strokeDasharray="6 4"
           dot={false}
           activeDot={{ r: 5, fill: "var(--brand)", stroke: "var(--surface)", strokeWidth: 2 }}
-          isAnimationActive={false}
+          {...morph}
         />
         {today && (
           <ReferenceLine x={today} stroke="var(--ink-3)" strokeWidth={1}>
