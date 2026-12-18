@@ -1,10 +1,10 @@
 "use client";
 
-import { ArrowRight, CircleCheck, Circle, Download, LineChart, ShieldCheck, SlidersHorizontal } from "lucide-react";
-import { stagger, useReducedMotion, type Variants } from "motion/react";
+import { ArrowRight, Download, LineChart, ShieldCheck, SlidersHorizontal } from "lucide-react";
+import { useReducedMotion, useScroll, useTransform } from "motion/react";
 import * as m from "motion/react-m";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { UploadFlow } from "@/components/lab/upload-flow";
 import { SurvivalChart } from "@/components/results/survival-chart";
@@ -12,29 +12,88 @@ import { ButtonLink } from "@/components/ui/button";
 import { health } from "@/lib/api/client";
 import type { DemoBundle } from "@/lib/api/types";
 import { DEMO_IDS, loadDemo } from "@/lib/demo";
-import { num, pct } from "@/lib/format";
+import previews from "@/lib/demo/data/previews.json";
+import { moneyShort, monthLabel, num, pct } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 
 const CARDS = {
-  umkm: { name: "Kopi Pagi", kind: { en: "Small-business subscription", id: "UMKM langganan" }, rows: 1836, desc: { en: "Coffee-bean subscription. A March promo cohort leaks when its 3-month price ends.", id: "Langganan biji kopi. Cohort promo Maret bocor saat harga 3 bulannya berakhir." } },
-  komunitas: { name: { en: "Weekend Code Club", id: "Kelas Kode Akhir Pekan" }, kind: { en: "Learning community", id: "Komunitas belajar" }, rows: 1071, desc: { en: "Coding community memberships. Every cohort falls off a cliff in month 2.", id: "Keanggotaan komunitas coding. Setiap angkatan jatuh di bulan ke-2." } },
-  saas: { name: "KasirKu", kind: { en: "Small SaaS", id: "SaaS kecil" }, rows: 1362, desc: { en: "Point-of-sale app for small shops. Healthy, steady retention: the lab stays calm.", id: "Aplikasi kasir toko kecil. Retensi sehat dan stabil: lab tetap tenang." } },
+  umkm: { name: "Kopi Pagi", kind: { en: "Small-business subscription", id: "UMKM langganan" }, desc: { en: "Coffee-bean subscription. A March promo cohort leaks when its 3-month price ends.", id: "Langganan biji kopi. Cohort promo Maret bocor saat harga 3 bulannya berakhir." } },
+  komunitas: { name: { en: "Weekend Code Club", id: "Kelas Kode Akhir Pekan" }, kind: { en: "Learning community", id: "Komunitas belajar" }, desc: { en: "Coding community memberships. Every cohort falls off a cliff in month 2.", id: "Keanggotaan komunitas coding. Setiap angkatan jatuh di bulan ke-2." } },
+  saas: { name: "KasirKu", kind: { en: "Small SaaS", id: "SaaS kecil" }, desc: { en: "Point-of-sale app for small shops. Healthy, steady retention: the lab stays calm.", id: "Aplikasi kasir toko kecil. Retensi sehat dan stabil: lab tetap tenang." } },
 } as const;
 
-// Rise 16 px and fade in once when seen; lists bring their items in 100 ms apart. Under reduced
-// motion the same states apply instantly (the HTML starts hidden, so the end state still has to be set).
-const rise = (instant: boolean): Variants => ({
-  hidden: { opacity: 0, y: 16 },
-  shown: { opacity: 1, y: 0, transition: instant ? { duration: 0 } : { duration: 0.4, ease: [0.22, 1, 0.36, 1] } },
-});
-const list = (instant: boolean): Variants => ({ hidden: {}, shown: { transition: { delayChildren: instant ? 0 : stagger(0.1) } } });
-const seen = { once: true, amount: 0.3 } as const;
+const phrases = ["landing.when", "landing.loss", "landing.offer"] as const;
+const steps = [
+  { icon: LineChart, title: "landing.how1Title", body: "landing.how1" },
+  { icon: ShieldCheck, title: "landing.how2Title", body: "landing.how2" },
+  { icon: SlidersHorizontal, title: "landing.how3Title", body: "landing.how3" },
+] as const;
+
+function Headline() {
+  const { t } = useI18n();
+  const [index, setIndex] = useState(0);
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (!document.hidden) setIndex((i) => (i + 1) % phrases.length);
+    }, 3600);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  return (
+    <div>
+      <p className="text-xs font-bold uppercase tracking-wider text-brand sm:text-sm">{t("landing.eyebrow")}</p>
+      <h1 className="mt-1 text-[clamp(1.875rem,8.4vw,3.25rem)] leading-[1.08] font-bold tracking-tight lg:text-[clamp(2.45rem,4vw,3.25rem)]">
+        {t("landing.title")}{" "}
+        <span className="sr-only">{phrases.map((key) => t(key)).join(" ")}</span>
+        {/* Stacking all phrases reserves space for the longest translation. */}
+        <span aria-hidden="true" className="grid overflow-clip py-1 text-brand">
+          {phrases.map((key, i) => (
+            <m.span key={key} initial={false} className="col-start-1 row-start-1 text-balance"
+              animate={{ opacity: i === index ? 1 : 0, y: i === index ? "0%" : i === (index + 1) % phrases.length ? "105%" : "-105%" }}
+              transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}>
+              {t(key)}
+            </m.span>
+          ))}
+        </span>
+      </h1>
+    </div>
+  );
+}
+
+function ActiveTrend({ id }: { id: keyof typeof previews }) {
+  const { locale, t } = useI18n();
+  const { active, start, end } = previews[id];
+  const ref = useRef<HTMLSpanElement>(null);
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end center"] });
+  const length = useTransform(scrollYProgress, [0, 1], [0.08, 1]);
+  const max = Math.max(...active);
+  const points = active.map((v, i) => [i * 160 / (active.length - 1), 42 - 38 * v / max].map(n => n.toFixed(2)).join(",")).join(" ");
+  return (
+    <span ref={ref} className="flex items-end justify-between gap-3 border-b border-hairline pb-3">
+      <span className="grid text-xs text-ink-2">
+        {t("kpi.active")}
+        <strong className="num text-2xl leading-tight text-ink">{num(active[active.length - 1], locale)}</strong>
+        {monthLabel(end, locale)}
+      </span>
+      <svg className="w-[48%] text-brand" viewBox="-2 0 164 46" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round">
+        <title>{[monthLabel(start, locale), monthLabel(end, locale)].join(" – ")}</title>
+        <polyline points={points} strokeOpacity="0.23" />
+        <m.polyline points={points} style={{ pathLength: reduce ? 1 : length }} />
+      </svg>
+    </span>
+  );
+}
 
 export function LandingView() {
   const { t, locale } = useI18n();
-  const reduce = !!useReducedMotion();
-  const item = rise(reduce);
-  const group = list(reduce);
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll({ trackContentSize: true });
+  const heroY = useTransform(scrollYProgress, [0, 0.42], [0, 18]);
+  const upload = useRef<HTMLElement>(null);
+  const { scrollYProgress: uploadProgress } = useScroll({ target: upload, offset: ["start end", "center center"] });
+  const uploadY = useTransform(uploadProgress, [0, 1], [26, 0]);
+  const stepsProgress = useTransform(scrollYProgress, [0.65, 1], [0, 1]);
   const [demo, setDemo] = useState<DemoBundle | null>(null);
   useEffect(() => {
     void loadDemo("umkm").then(setDemo);
@@ -42,106 +101,98 @@ export function LandingView() {
     void health();
   }, []);
   const finding = demo?.survival.finding;
-  const lost = finding ? pct(finding.hazard, locale) : "40%";
+  const kpis = demo?.survival.kpis;
   return (
-    <div className="mx-auto grid max-w-7xl gap-16 px-4 py-10 sm:px-6 sm:py-14">
-      <section className="grid items-center gap-8 lg:grid-cols-[1fr_1.1fr]">
-        <div className="grid gap-5">
-          <p className="text-sm font-bold uppercase tracking-wider text-brand">{t("landing.eyebrow")}</p>
-          <h1 className="text-4xl font-bold leading-[1.08] tracking-tight text-balance sm:text-5xl">{t("landing.title")}</h1>
-          <p className="max-w-xl text-lg text-ink-2">{t("landing.sub")}</p>
-          <div className="flex flex-wrap gap-3">
-            <ButtonLink href="/lab?dataset=umkm" size="lg">
-              {t("landing.ctaDemo")}
-              <ArrowRight className="transition-transform duration-300 ease-[cubic-bezier(0.36,-0.4,0.3,1)] group-hover/button:translate-x-1" />
+    <div className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 py-5 sm:gap-10 sm:px-6 sm:py-8">
+      {!reduce && <m.div aria-hidden="true" data-testid="scroll-progress"
+        className="pointer-events-none fixed inset-x-0 top-16 z-40 h-0.5 origin-left bg-brand"
+        style={{ scaleX: scrollYProgress }} />}
+      <section className="grid grid-cols-1 items-center gap-5 lg:grid-cols-[1fr_1.1fr] lg:gap-10">
+        <div className="grid gap-4">
+          <Headline />
+          <p className="max-w-xl text-base text-ink-2 sm:text-lg">{t("landing.sub")}</p>
+          <div className="flex flex-wrap gap-2">
+            <ButtonLink href="/lab?dataset=umkm" size="lg" className="max-sm:px-3 max-sm:text-sm">
+              {t("landing.ctaDemo")} <ArrowRight aria-hidden />
             </ButtonLink>
-            <ButtonLink href="#upload" variant="outline" size="lg">
+            <ButtonLink href="#upload" variant="outline" size="lg" className="max-sm:px-3 max-sm:text-sm">
               {t("landing.ctaUpload")}
             </ButtonLink>
           </div>
-          <div className="grid gap-2 pt-2">
-            <p className="text-sm font-semibold text-ink-2">{t("landing.checklistTitle")}</p>
-            <ol className="grid gap-1.5 text-sm">
-              {(["landing.check1", "landing.check2", "landing.check3"] as const).map((k, i) => (
-                <li key={k} className="flex items-center gap-2">
-                  {i === 0 ? <CircleCheck aria-hidden className="size-4 text-brand" /> : <Circle aria-hidden className="size-4 text-ink-3" />}
-                  <span className={i === 0 ? "text-ink-3 line-through" : "text-ink"}>{t(k)}</span>
-                  {i === 0 && <span className="sr-only">(done)</span>}
-                </li>
+          <div className="border-t border-line pt-3">
+            <p className="mb-2 text-xs font-semibold text-ink-2">Kopi Pagi · {t("landing.synthetic")} · {monthLabel(previews.umkm.end, locale)}</p>
+            <dl className="grid grid-cols-[1fr_1fr_1.35fr] gap-2">
+              {([
+                ["kpi.active", kpis && num(kpis.active_customers, locale)],
+                ["kpi.churn", kpis && pct(kpis.monthly_churn_rate, locale)],
+                ["kpi.atRisk", kpis && moneyShort(kpis.mrr_at_risk, locale, demo?.survival.dataset.currency ?? null)],
+              ] as const).map(([key, value]) => (
+                <div key={key} className="flex flex-col-reverse justify-end">
+                  <dt className="text-xs text-ink-2 sm:text-sm">{t(key)}</dt>
+                  <dd className="num text-xl leading-tight font-bold sm:text-2xl">{value ?? "–"}</dd>
+                </div>
               ))}
-            </ol>
+            </dl>
           </div>
         </div>
-        <figure className="m-0 grid gap-3 rounded-2xl border border-line bg-surface p-4 shadow-sm sm:p-5">
-          <div className="flex items-start gap-3 rounded-xl bg-risk-soft px-3 py-2.5">
-            <span aria-hidden className="mt-1.5 size-2.5 shrink-0 rounded-full bg-risk" />
-            <p className="num flex-1 text-sm font-semibold sm:text-base">{t("landing.heroBanner", { pct: lost })}</p>
-            <Link href="/lab?dataset=umkm#simulator" className="min-h-11 shrink-0 content-center text-sm font-semibold text-brand underline-offset-4 hover:underline">
+        <m.figure style={{ y: reduce ? 0 : heroY }} className="m-0 grid min-w-0 grid-cols-1 gap-2 rounded-2xl border border-line bg-surface p-3 shadow-sm sm:p-4">
+          <div className="flex flex-wrap items-center gap-x-2 rounded-xl bg-risk-soft px-3 py-2">
+            <span aria-hidden className="size-2.5 shrink-0 rounded-full bg-risk" />
+            <p className="num min-w-44 flex-1 text-sm font-semibold sm:text-base">
+              {finding ? t("landing.heroBanner", { pct: pct(finding.hazard, locale), lost: finding.lost_customers, total: finding.at_risk }) : t("landing.heroCaption")}
+            </p>
+            <Link href="/lab?dataset=umkm#simulator" className="min-h-11 content-center text-sm font-semibold text-brand underline-offset-4 hover:underline">
               {t("landing.heroBannerAction")}
             </Link>
           </div>
           <div aria-label={t("landing.heroCaption")} role="img">
             {demo && finding ? (
-              <SurvivalChart cohorts={demo.survival.cohorts} highlight="2026-03" finding={finding} height={280} compact reveal="hero" />
+              <SurvivalChart cohorts={demo.survival.cohorts} highlight="2026-03" finding={finding} height={240} compact />
             ) : (
-              <div className="skeleton h-[280px]" />
+              <div className="skeleton h-[240px]" />
             )}
           </div>
           <figcaption className="text-xs text-ink-3">{t("landing.heroCaption")}</figcaption>
-        </figure>
+        </m.figure>
       </section>
 
-      <section aria-labelledby="examples" className="grid gap-5">
-        <div className="grid gap-1">
-          <h2 id="examples" className="text-2xl font-bold tracking-tight">
-            {t("landing.datasetsTitle")}
-          </h2>
+      <section aria-labelledby="examples" className="grid gap-4">
+        <div>
+          <h2 id="examples" className="text-2xl font-bold tracking-tight">{t("landing.datasetsTitle")}</h2>
           <p className="text-ink-2">{t("landing.datasetsSub")}</p>
         </div>
-        <m.ul variants={group} initial="hidden" whileInView="shown" viewport={seen} className="grid gap-4 md:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-3 md:grid-cols-3">
           {DEMO_IDS.map((id) => {
             const c = CARDS[id];
-            const name = typeof c.name === "string" ? c.name : c.name[locale];
             return (
-              <m.li key={id} variants={item} data-reveal>
-                <Link
-                  href={`/lab?dataset=${id}`}
-                  className="group grid h-full content-start gap-2 rounded-2xl border border-line bg-surface p-5 transition-[translate,border-color] duration-200 ease-out hover:-translate-y-0.5 hover:border-brand focus-visible:-translate-y-0.5"
-                >
-                  <span className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold uppercase tracking-wide text-ink-3">{c.kind[locale]}</span>
-                    <span className="rounded-full bg-surface-2 px-2 py-0.5 text-xs font-semibold text-ink-2">{t("landing.synthetic")}</span>
-                  </span>
-                  <span className="text-xl font-bold">{name}</span>
+              <li key={id}>
+                <Link href={`/lab?dataset=${id}`}
+                  className="group grid h-full grid-rows-[auto_auto_auto_1fr_auto] gap-2 rounded-2xl border border-line bg-surface p-4 transition-[translate,border-color] duration-200 hover:-translate-y-0.5 hover:border-brand">
+                  <span className="text-xs font-semibold uppercase tracking-wide text-ink-3">{c.kind[locale]}</span>
+                  <span className="text-xl font-bold">{typeof c.name === "string" ? c.name : c.name[locale]}</span>
+                  <ActiveTrend id={id} />
                   <span className="text-sm text-ink-2">{c.desc[locale]}</span>
-                  <span className="num text-sm text-ink-3">{t("landing.rows", { n: num(c.rows, locale) })}</span>
-                  <span className="mt-1 inline-flex items-center gap-1 font-semibold text-brand">
-                    {t("landing.open")}
-                    <ArrowRight aria-hidden className="size-4 transition-transform duration-200 group-hover:translate-x-1" />
+                  <span className="flex flex-wrap items-center justify-between gap-1 text-sm">
+                    <span className="num text-ink-3">{t("landing.rows", { n: num(previews[id].rows, locale) })}</span>
+                    <span className="inline-flex items-center gap-1 font-semibold text-brand">
+                      {t("landing.open")}
+                      <ArrowRight aria-hidden className="size-4 transition-transform duration-200 group-hover:translate-x-1" />
+                    </span>
                   </span>
                 </Link>
-              </m.li>
+              </li>
             );
           })}
-        </m.ul>
+        </ul>
       </section>
 
-      <m.section
-        id="upload"
-        aria-labelledby="upload-title"
-        variants={item}
-        initial="hidden"
-        whileInView="shown"
-        viewport={seen}
-        data-reveal
-        className="grid gap-5 lg:grid-cols-[1fr_1.2fr] lg:items-center"
-      >
-        <div className="grid gap-2">
+      <section ref={upload} id="upload" aria-labelledby="upload-title" className="grid grid-cols-1 gap-5 border-t border-line pt-7 lg:grid-cols-[1fr_1.2fr] lg:items-center">
+        <div className="grid min-w-0 grid-cols-1 gap-2">
           <h2 id="upload-title" className="text-2xl font-bold tracking-tight">
             {t("landing.uploadTitle")}
           </h2>
           <p className="text-ink-2">{t("landing.uploadSub")}</p>
-          <pre tabIndex={0} aria-label="CSV example" className="overflow-x-auto rounded-lg border border-line bg-surface p-3 text-xs text-ink-2">
+          <pre tabIndex={0} aria-label={t("landing.csvExample")} className="overflow-x-auto rounded-lg border border-line bg-surface p-3 text-xs text-ink-2">
             {"customer_id,join_date,churn_date,monthly_value,segment,plan\nKP-00001,2025-06-03,,99000,WhatsApp,Reguler\nKP-00002,2025-06-07,2025-09-07,89000,Instagram,Reguler"}
           </pre>
           <a href="/samples/umkm.csv" download className="inline-flex min-h-11 items-center gap-2 font-semibold text-brand underline-offset-4 hover:underline">
@@ -149,22 +200,19 @@ export function LandingView() {
             {t("landing.sample")}
           </a>
         </div>
-        <UploadFlow />
-      </m.section>
+        <m.div className="min-w-0" style={{ y: reduce ? 0 : uploadY }}><UploadFlow /></m.div>
+      </section>
 
-      <m.section variants={group} initial="hidden" whileInView="shown" viewport={seen} className="grid gap-4 md:grid-cols-3">
-        {[
-          { icon: LineChart, title: t("landing.how1Title"), body: t("landing.how1") },
-          { icon: ShieldCheck, title: t("landing.how2Title"), body: t("landing.how2") },
-          { icon: SlidersHorizontal, title: t("landing.how3Title"), body: t("landing.how3") },
-        ].map(({ icon: Icon, title, body }) => (
-          <m.div key={title} variants={item} data-reveal className="grid content-start gap-2 rounded-2xl border border-line bg-surface p-5">
-            <Icon aria-hidden className="size-5 text-brand" />
-            <h3 className="font-bold">{title}</h3>
-            <p className="text-sm text-ink-2">{body}</p>
-          </m.div>
+      <section className="relative grid gap-5 border-t border-line pt-6 md:grid-cols-3">
+        {!reduce && <m.div aria-hidden="true" className="absolute inset-x-0 -top-px h-0.5 origin-left bg-brand" style={{ scaleX: stepsProgress }} />}
+        {steps.map(({ icon: Icon, title, body }) => (
+          <div key={title} className="grid grid-cols-[auto_1fr] content-start gap-x-3 gap-y-1">
+            <Icon aria-hidden className="mt-0.5 size-5 text-brand" />
+            <h3 className="font-bold">{t(title)}</h3>
+            <p className="col-start-2 text-sm text-ink-2">{t(body)}</p>
+          </div>
         ))}
-      </m.section>
+      </section>
     </div>
   );
 }

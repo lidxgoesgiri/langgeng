@@ -38,8 +38,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
-        {/* Entrances start hidden in the HTML; without JavaScript they must still read. */}
-        <noscript dangerouslySetInnerHTML={{ __html: "<style>[data-reveal]{opacity:1!important;transform:none!important}</style>" }} />
       </head>
       <body className="min-h-dvh">
         <I18nProvider>
