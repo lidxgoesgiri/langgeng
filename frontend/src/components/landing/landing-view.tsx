@@ -6,7 +6,7 @@ import * as m from "motion/react-m";
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
-import { AmbientField, ScrubHeading, SectionRibbon } from "./landing-motion";
+import { AmbientField, ScrubHeading, SectionRibbon, useCardScroll } from "./landing-motion";
 import { Questions, Tour } from "./tour";
 import { UploadFlow } from "@/components/lab/upload-flow";
 import { SurvivalChart } from "@/components/results/survival-chart";
@@ -123,10 +123,8 @@ export function LandingView() {
   const { t, locale } = useI18n();
   const reduce = useReducedMotion();
   const { scrollYProgress } = useScroll({ trackContentSize: true });
+  useCardScroll();
   const heroY = useTransform(scrollYProgress, [0, 0.1], [0, 18]);
-  const upload = useRef<HTMLElement>(null);
-  const { scrollYProgress: uploadProgress } = useScroll({ target: upload, offset: ["start end", "center center"] });
-  const uploadY = useTransform(uploadProgress, [0, 1], [26, 0]);
   useEffect(() => {
     // Wake the serverless API while the visitor reads, so the lab's first live call is not a cold start.
     void health();
@@ -167,7 +165,7 @@ export function LandingView() {
             </dl>
           </div>
         </div>
-        <m.figure style={{ y: reduce ? 0 : heroY }} className="m-0 grid min-w-0 grid-cols-1 gap-2 rounded-2xl border border-line bg-surface p-3 shadow-sm sm:p-4">
+        <m.figure style={{ y: reduce ? 0 : heroY }} className="hero-card m-0 grid min-w-0 grid-cols-1 gap-2 rounded-2xl border border-line bg-surface p-3 shadow-sm sm:p-4">
           <div className="flex flex-wrap items-center gap-x-2 rounded-xl bg-risk-soft px-3 py-2">
             <span aria-hidden className="size-2.5 shrink-0 rounded-full bg-risk" />
             <p className="num min-w-44 flex-1 text-sm font-semibold sm:text-base">
@@ -196,9 +194,9 @@ export function LandingView() {
           {DEMO_IDS.map((id) => {
             const c = CARDS[id];
             return (
-              <li key={id}>
+              <li key={id} className="scroll-card">
                 <Link href={`/lab?dataset=${id}`}
-                  className="group grid h-full grid-rows-[auto_auto_auto_1fr_auto] gap-2 rounded-2xl border border-line bg-surface p-4 transition-[translate,border-color] duration-200 hover:-translate-y-0.5 hover:border-brand">
+                  className="group grid h-full grid-rows-[auto_auto_auto_1fr_auto] gap-2 rounded-2xl border border-line bg-surface p-4 transition-[translate,border-color] duration-200 motion-safe:hover:-translate-y-1.5 hover:border-brand">
                   <span className="text-xs font-semibold uppercase tracking-wide text-ink-3">{c.kind[locale]}</span>
                   <span className="text-xl font-bold">{typeof c.name === "string" ? c.name : c.name[locale]}</span>
                   <ActiveTrend id={id} />
@@ -217,13 +215,13 @@ export function LandingView() {
         </ul>
       </section>
 
-      <section ref={upload} id="upload" aria-labelledby="upload-title" className="grid grid-cols-1 gap-5 border-t border-line py-16 lg:py-24 lg:grid-cols-[1fr_1.2fr] lg:items-center">
+      <section id="upload" aria-labelledby="upload-title" className="grid grid-cols-1 gap-5 border-t border-line py-16 lg:py-24 lg:grid-cols-[1fr_1.2fr] lg:items-center">
         <div className="grid min-w-0 grid-cols-1 gap-2">
           <ScrubHeading id="upload-title" className="tour-title mb-4">
             {t("landing.uploadTitle")}
           </ScrubHeading>
           <p className="text-ink-2">{t("landing.uploadSub")}</p>
-          <pre tabIndex={0} aria-label={t("landing.csvExample")} className="overflow-x-auto rounded-lg border border-line bg-surface p-3 text-xs text-ink-2">
+          <pre tabIndex={0} aria-label={t("landing.csvExample")} className="scroll-card overflow-x-auto rounded-lg border border-line bg-surface p-3 text-xs text-ink-2">
             {"customer_id,join_date,churn_date,monthly_value,segment,plan\nKP-00001,2025-06-03,,99000,WhatsApp,Reguler\nKP-00002,2025-06-07,2025-09-07,89000,Instagram,Reguler"}
           </pre>
           <a href="/samples/umkm.csv" download className="inline-flex min-h-11 items-center gap-2 font-semibold text-brand underline-offset-4 hover:underline">
@@ -231,7 +229,7 @@ export function LandingView() {
             {t("landing.sample")}
           </a>
         </div>
-        <m.div className="min-w-0" style={{ y: reduce ? 0 : uploadY }}><UploadFlow /></m.div>
+        <div className="scroll-card min-w-0"><UploadFlow /></div>
       </section>
 
       <section className="relative grid gap-5 border-t border-line py-12 md:grid-cols-3">

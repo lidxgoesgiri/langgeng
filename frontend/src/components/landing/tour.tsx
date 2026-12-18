@@ -39,7 +39,7 @@ function Story({ demo }: Props) {
   return (
     <section id="story" ref={target} className="relative grid grid-cols-1 items-start gap-x-16 py-10 lg:grid-cols-[1fr_1.06fr] lg:py-16">
       <div className="sticky top-16 z-10 bg-page py-3 lg:top-[max(5rem,calc(50svh-14rem))] lg:col-start-2 lg:row-start-1">
-        <figure className="tour-panel">
+        <figure className="tour-panel scroll-card">
           <figcaption className="flex items-center justify-between gap-2 text-sm font-semibold">
             <span>Kopi Pagi · {monthLabel(f.cohort, locale)}</span>
             <span className="text-ink-2">{t("landing.synthetic")}</span>
@@ -108,7 +108,7 @@ function CohortExplorer({ demo }: Props) {
         <p>{id ? "Pilih satu baris untuk membandingkan enam bulan pertama. Warna yang lebih terang menunjukkan lebih sedikit pelanggan yang bertahan." : "Pick a row to compare the first six months. Lighter cells show a smaller share of subscribers remaining."}</p>
         <Link className="tour-link" href="/lab?dataset=umkm#heatmap">{t("landing.open")} <ArrowRight /></Link>
       </div>
-      <div className="tour-panel">
+      <div className="tour-panel scroll-card">
         <p className="mb-4 font-semibold">{id ? "Persentase bertahan per bulan langganan" : "Share retained by month of membership"}</p>
         <div className="heat-row" aria-hidden="true"><span />{[1,2,3,4,5,6].map(n => <span key={n}>{n}</span>)}</div>
         {cohorts.map(c => (
@@ -143,7 +143,7 @@ function PlanComparison({ demo }: Props) {
         <p>{id ? "Kopi Pagi menawarkan harga khusus selama tiga bulan. Jika pola retensi semua paket sama, kita memperkirakan " : "Kopi Pagi offered an introductory price for three months. If all plans shared the same retention pattern, we would expect about "}{num(promo.expected, locale)}{id ? " pelanggan promo berhenti. Ternyata ada " : " exits on the promo plan. The actual count was "}<strong>{promo.observed}.</strong></p>
         <p>{id ? "Paket ini hanya ditawarkan pada Maret. Periksa juga kanal akuisisi dan pesan perpanjangan sebelum menyimpulkan penyebabnya." : "Only the March cohort had this offer. Check the acquisition channel and renewal message before blaming the price change."}</p>
       </div>
-      <div className="tour-panel">
+      <div className="tour-panel scroll-card">
         <div className="flex flex-wrap gap-4 border-b border-line pb-5 text-sm">
           <span>● {t("cmp.observed")}</span><span>│ {t("cmp.expected")}</span>
         </div>
@@ -185,7 +185,7 @@ function Outlook({ demo }: Props) {
           <p>{id ? "Perkiraan pelanggan aktif pada " : "The expected active count in "}{monthLabel(last.month, locale)}{id ? " adalah " : " is "}<strong>{num(active.expected, locale)}.</strong> {id ? "Rentang di grafik membantu pemilik kedai memperkirakan kebutuhan stok jika permintaan berbeda." : "The shaded ranges help the owner plan inventory for higher or lower demand."}</p>
           <p>{id ? "Proyeksi mengasumsikan lonjakan Maret tidak berulang dan pelanggan baru datang mengikuti rata-rata tiga bulan terakhir." : "The model assumes the March spike will not recur and uses the last three months of signups to estimate new arrivals."}</p>
         </div>
-        <div className="tour-panel">
+        <div className="tour-panel scroll-card">
           <p className="font-semibold">{t("kpi.active")} · Kopi Pagi</p>
           <ForecastChart forecast={demo.forecast} height={265} />
           <div className="flex flex-wrap justify-between gap-3 border-t border-line pt-4">
@@ -210,7 +210,7 @@ function Outlook({ demo }: Props) {
           <p>{id ? "Hasil uji saling tumpang tindih. Sisakan cadangan saat merencanakan stok, terutama selama promo." : "The test windows overlap. Keep a buffer when planning stock, especially during promotions."}</p>
           <Link className="tour-link" href="/limits">{t("footer.method")} <ArrowRight /></Link>
         </div>
-        <div className="tour-panel">
+        <div className="tour-panel scroll-card">
           <p className="tour-kicker">{t("fc.band", { p: band })}</p>
           <p className="my-5 flex items-baseline gap-3"><strong className="tour-stat">{pct(hits / points.length, locale, 0)}</strong>
             <span>{hits} / {points.length} {id ? "masuk rentang" : "within range"}</span></p>
@@ -242,7 +242,7 @@ function Experiment({ demo }: Props) {
           <ScrubHeading>{id ? "Siapa yang sebaiknya mendapat penawaran?" : "Who should get the offer?"}</ScrubHeading>
           <p>{id ? "Coba program selama enam bulan dengan biaya " : "Try a six-month program costing "}{exactMoney(cost, locale, demo.survival.dataset.currency)}{id ? " per pelanggan yang dijangkau per bulan. Geser untuk mengubah asumsi penurunan churn relatif." : " per customer reached each month. Adjust the assumed relative reduction in churn."}</p>
         </div>
-        <label className="grid gap-3 rounded-2xl bg-surface p-5 font-semibold">
+        <label className="scroll-card grid gap-3 rounded-2xl bg-surface p-5 font-semibold">
           <span className="flex items-center justify-between gap-3">{t("sim.churn")}<strong className="num text-3xl">−{reduction}%</strong></span>
           <input type="range" min="0" max="50" step="5" value={reduction} onChange={e => setReduction(Number(e.currentTarget.value))}
             aria-label={id ? "Penurunan churn relatif" : "Relative churn reduction"} className="h-8 w-full cursor-pointer accent-brand" />
@@ -254,7 +254,7 @@ function Experiment({ demo }: Props) {
           const result = simulate(basis, {churn_change_pct: -reduction, cost_per_customer: cost, duration_months: 6,
             price_change_pct: 0, horizon_months: 12, target_age: target}).summary;
           return (
-            <div className="rounded-2xl border border-line bg-surface p-5 sm:p-7" key={target ?? "all"}>
+            <div className="scroll-card rounded-2xl border border-line bg-surface p-5 sm:p-7" key={target ?? "all"}>
               <p className="text-xl font-bold">{target ? t("sim.target.cliff", {m: target}) : t("sim.target.all")}</p>
               <p className="num mt-5 text-4xl font-bold tracking-tight">{money(result.net_gain)}</p>
               <p className="mb-5 text-ink-2">{id ? "Hasil bersih setelah 12 bulan" : "Net gain after 12 months"}</p>
