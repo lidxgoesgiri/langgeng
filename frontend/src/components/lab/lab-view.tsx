@@ -273,7 +273,8 @@ function LabBody() {
           {t("lab.refreshing")}
         </p>
       )}
-      <AttentionBanner finding={survival.finding} />
+      {/* keyed so the banner re-enters when another dataset or segment filter changes the finding */}
+      <AttentionBanner key={`${survival.finding.type}-${survival.finding.cohort ?? ""}-${survival.finding.month ?? ""}`} finding={survival.finding} />
       <KpiStrip kpis={survival.kpis} forecast={data.forecast} analysisDate={survival.analysis_date} />
       <a href="#heatmap" className="sr-only focus:not-sr-only">
         {t("nav.skipData")}

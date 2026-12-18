@@ -2,6 +2,8 @@
 
 import { useId, useState } from "react";
 
+import { Slider } from "@/components/ui/slider";
+
 type Props = {
   label: string;
   value: number;
@@ -28,25 +30,28 @@ export function RangeField({ label, value, min, max, step, unit, hint, format, o
   return (
     <div className="grid gap-1">
       <div className="flex items-baseline justify-between gap-3">
-        <label htmlFor={id} className="text-sm font-semibold text-ink">
+        <span id={`${id}-label`} className="text-sm font-semibold text-ink">
           {label}
-        </label>
+        </span>
         <output htmlFor={id} className="num text-sm font-semibold text-ink" aria-live="off">
           {format(value)}
         </output>
       </div>
       <div className="flex items-center gap-3">
-        <input
-          id={id}
-          type="range"
+        <Slider
           min={min}
           max={max}
           step={step}
-          value={value}
-          aria-valuetext={format(value)}
-          aria-describedby={hint ? `${id}-hint` : undefined}
-          onChange={(e) => onChange(Number(e.target.value))}
+          value={[value]}
+          origin={min < 0 && max > 0 ? 0 : undefined}
+          onValueChange={([v]) => onChange(v)}
           className="min-w-0 flex-1"
+          thumbProps={{
+            id,
+            "aria-labelledby": `${id}-label`,
+            "aria-valuetext": format(value),
+            "aria-describedby": hint ? `${id}-hint` : undefined,
+          }}
         />
         <span className="flex items-center gap-1">
           <input
@@ -60,7 +65,7 @@ export function RangeField({ label, value, min, max, step, unit, hint, format, o
             onChange={(e) => setDraft(e.target.value)}
             onBlur={commit}
             onKeyDown={(e) => e.key === "Enter" && commit()}
-            className="num h-11 w-24 rounded-lg border border-line bg-surface px-2 text-right text-sm text-ink"
+            className="num h-11 w-24 rounded-lg border border-line bg-surface px-2 text-right text-sm text-ink transition-colors hover:border-ink-3"
           />
           {unit && <span className="w-12 text-xs text-ink-3">{unit}</span>}
         </span>

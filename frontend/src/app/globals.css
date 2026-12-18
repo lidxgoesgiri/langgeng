@@ -168,21 +168,14 @@ table,
   font-variant-numeric: tabular-nums;
 }
 
+/* Unlayered on purpose: wins over component outline-none so every control keeps a 2px, 3:1 focus ring. */
 :focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
-  border-radius: 4px;
 }
 
 ::selection {
   background: var(--brand-soft);
-}
-
-/* Native range input: 44px touch target, brand thumb. */
-input[type="range"] {
-  accent-color: var(--brand);
-  height: 2.75rem;
-  cursor: pointer;
 }
 
 .skeleton {
@@ -199,25 +192,6 @@ input[type="range"] {
   to {
     background-position: -100% 0;
   }
-}
-
-.fade-in {
-  animation: fade-in 200ms ease-out both;
-}
-
-@keyframes fade-in {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-dialog::backdrop {
-  background: rgb(10 12 10 / 0.45);
 }
 
 /* Recharts: keep the keyboard focus ring visible on the chart surface. */

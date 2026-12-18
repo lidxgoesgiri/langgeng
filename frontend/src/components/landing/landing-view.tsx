@@ -29,7 +29,7 @@ export function LandingView() {
   return (
     <div className="mx-auto grid max-w-7xl gap-16 px-4 py-10 sm:px-6 sm:py-14">
       <section className="grid items-center gap-8 lg:grid-cols-[1fr_1.1fr]">
-        <div className="grid gap-5">
+        <div className="grid animate-in gap-5 duration-500 fill-mode-backwards fade-in-0 slide-in-from-bottom-2">
           <p className="text-sm font-bold uppercase tracking-wider text-brand">{t("landing.eyebrow")}</p>
           <h1 className="text-4xl font-bold leading-[1.08] tracking-tight text-balance sm:text-5xl">{t("landing.title")}</h1>
           <p className="max-w-xl text-lg text-ink-2">{t("landing.sub")}</p>
@@ -55,7 +55,7 @@ export function LandingView() {
             </ol>
           </div>
         </div>
-        <figure className="m-0 grid gap-3 rounded-2xl border border-line bg-surface p-4 shadow-sm sm:p-5">
+        <figure className="m-0 grid animate-in gap-3 rounded-2xl border border-line bg-surface p-4 shadow-sm delay-150 duration-500 fill-mode-backwards fade-in-0 slide-in-from-bottom-3 sm:p-5">
           <div className="flex items-start gap-3 rounded-xl bg-risk-soft px-3 py-2.5">
             <span aria-hidden className="mt-1.5 size-2.5 shrink-0 rounded-full bg-risk" />
             <p className="num flex-1 text-sm font-semibold sm:text-base">{t("landing.heroBanner", { pct: lost })}</p>
@@ -89,7 +89,7 @@ export function LandingView() {
               <li key={id}>
                 <Link
                   href={`/lab?dataset=${id}`}
-                  className="group grid h-full content-start gap-2 rounded-2xl border border-line bg-surface p-5 transition-colors hover:border-brand"
+                  className="group grid h-full content-start gap-2 rounded-2xl border border-line bg-surface p-5 transition-[translate,border-color] duration-200 hover:-translate-y-1 hover:border-brand focus-visible:-translate-y-1"
                 >
                   <span className="flex items-center justify-between gap-2">
                     <span className="text-xs font-semibold uppercase tracking-wide text-ink-3">{c.kind[locale]}</span>
@@ -100,7 +100,7 @@ export function LandingView() {
                   <span className="num text-sm text-ink-3">{t("landing.rows", { n: num(c.rows, locale) })}</span>
                   <span className="mt-1 inline-flex items-center gap-1 font-semibold text-brand">
                     {t("landing.open")}
-                    <ArrowRight aria-hidden className="size-4 transition-transform group-hover:translate-x-0.5" />
+                    <ArrowRight aria-hidden className="size-4 transition-transform duration-200 group-hover:translate-x-1" />
                   </span>
                 </Link>
               </li>

@@ -31,7 +31,7 @@ test("golden path: example -> finding -> simulate -> signed report", async ({ pa
   const saved = page.getByTestId("sim-saved");
   const before = await saved.innerText();
   for (let i = 0; i < 10; i++) await churn.press("ArrowLeft");
-  await expect(churn).toHaveValue("-30");
+  await expect(churn).toHaveAttribute("aria-valuenow", "-30");
   await expect(saved).not.toHaveText(before);
 
   await page.getByRole("link", { name: /Report/ }).last().click();

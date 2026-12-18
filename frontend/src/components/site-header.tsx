@@ -3,10 +3,25 @@
 import { Moon, Sun } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+
+const onScroll = (cb: () => void) => {
+  window.addEventListener("scroll", cb, { passive: true });
+  return () => window.removeEventListener("scroll", cb);
+};
+
+function HeaderTip({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{children}</TooltipTrigger>
+      <TooltipContent side="bottom">{label}</TooltipContent>
+    </Tooltip>
+  );
+}
 
 export function BrandMark({ className }: { className?: string }) {
   return (
@@ -20,6 +35,7 @@ export function BrandMark({ className }: { className?: string }) {
 export function SiteHeader() {
   const { t, locale, setLocale } = useI18n();
   const path = usePathname();
+  const scrolled = useSyncExternalStore(onScroll, () => window.scrollY > 4, () => false);
   const [dark, setDark] = useState(false);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- read the theme the boot script applied
@@ -37,7 +53,10 @@ export function SiteHeader() {
     { href: "/limits", label: t("nav.limits") },
   ];
   return (
-    <header className="no-print sticky top-0 z-30 border-b border-line bg-page/90 backdrop-blur supports-[backdrop-filter]:bg-page/75">
+    <header
+      data-scrolled={scrolled}
+      className="no-print sticky top-0 z-30 border-b border-line bg-page/90 backdrop-blur supports-[backdrop-filter]:bg-page/75 after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-3 after:bg-linear-to-b after:from-black/8 after:to-transparent dark:after:from-black/40 after:opacity-0 after:transition-opacity after:duration-200 data-[scrolled=true]:after:opacity-100"
+    >
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-4 focus:py-3">
         {t("nav.skip")}
       </a>
@@ -54,32 +73,36 @@ export function SiteHeader() {
               href={l.href}
               aria-current={path === l.href ? "page" : undefined}
               className={cn(
-                "flex min-h-11 items-center rounded-lg px-2.5 text-sm font-semibold text-ink-2 hover:bg-surface-2 hover:text-ink sm:px-3",
-                path === l.href && "text-ink underline decoration-brand decoration-2 underline-offset-8",
+                "flex min-h-11 items-center gap-2 rounded-lg px-2.5 text-sm font-semibold text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink sm:px-3",
+                path === l.href && "bg-surface-2 text-ink",
               )}
             >
+              {path === l.href && <span aria-hidden className="size-1.5 rounded-full bg-brand" />}
               {l.label}
             </Link>
           ))}
         </nav>
-        <button
-          type="button"
-          onClick={() => setLocale(locale === "id" ? "en" : "id")}
-          aria-label={t("toggle.lang")}
-          title={t("toggle.lang")}
-          className="flex size-11 items-center justify-center rounded-lg text-sm font-bold text-ink-2 hover:bg-surface-2"
-        >
-          {t("toggle.langShort")}
-        </button>
-        <button
-          type="button"
-          onClick={toggleTheme}
-          aria-label={t("toggle.theme")}
-          aria-pressed={dark}
-          className="grid size-11 place-items-center rounded-lg text-ink-2 hover:bg-surface-2"
-        >
-          {dark ? <Sun className="size-5" /> : <Moon className="size-5" />}
-        </button>
+        <HeaderTip label={t("toggle.lang")}>
+          <button
+            type="button"
+            onClick={() => setLocale(locale === "id" ? "en" : "id")}
+            aria-label={t("toggle.lang")}
+            className="flex size-11 items-center justify-center rounded-lg text-sm font-bold text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink"
+          >
+            {t("toggle.langShort")}
+          </button>
+        </HeaderTip>
+        <HeaderTip label={t("toggle.theme")}>
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={t("toggle.theme")}
+            aria-pressed={dark}
+            className="grid size-11 place-items-center rounded-lg text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink"
+          >
+            {dark ? <Sun className="size-5" /> : <Moon className="size-5" />}
+          </button>
+        </HeaderTip>
       </div>
     </header>
   );

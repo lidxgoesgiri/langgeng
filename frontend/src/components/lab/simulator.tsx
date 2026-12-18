@@ -1,7 +1,7 @@
 "use client";
 
 import { RotateCcw } from "lucide-react";
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 
 import { LegendItem } from "@/components/results/chart-card";
 import { ScenarioChart } from "@/components/results/scenario-chart";
@@ -14,9 +14,26 @@ import { useI18n } from "@/lib/i18n";
 import { DEFAULT_SCENARIO, useLab } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
+/** Brand tint behind a result that just changed (opacity only); skipped under reduced motion. */
+function useFlash(value: string) {
+  const ref = useRef<HTMLDivElement>(null);
+  const prev = useRef(value);
+  useEffect(() => {
+    if (prev.current === value) return;
+    prev.current = value;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    ref.current?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, easing: "ease-out", pseudoElement: "::before" });
+  }, [value]);
+  return ref;
+}
+
 function Stat({ label, value, note, tone, testId }: { label: string; value: string; note?: string; tone?: "good" | "bad"; testId?: string }) {
+  const ref = useFlash(value);
   return (
-    <div className="grid content-start gap-0.5 rounded-xl border border-line bg-surface px-3 py-2.5">
+    <div
+      ref={ref}
+      className="relative isolate grid content-start gap-0.5 rounded-xl border border-line bg-surface px-3 py-2.5 before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-[inherit] before:bg-brand-soft before:opacity-0"
+    >
       <p className="text-xs font-semibold text-ink-2">{label}</p>
       <p data-testid={testId} className={cn("num text-xl font-bold tracking-tight", tone === "good" && "text-brand", tone === "bad" && "text-risk")}>{value}</p>
       {note && <p className="num text-xs text-ink-3">{note}</p>}
