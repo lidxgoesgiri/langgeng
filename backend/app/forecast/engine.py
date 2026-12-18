@@ -20,6 +20,7 @@ from datetime import date
 from app.ingest.csv_guard import Customer
 from app.normalize.dates import (
     add_months,
+    forecast_start,
     full_months_between,
     month_key,
     month_start,
@@ -84,6 +85,9 @@ def history_periods(customers: list[Customer], analysis_date: date) -> int:
 
 
 def is_active(c: Customer, d: date) -> bool:
+    # Calendar convention used everywhere: a month row covers (start, stop], so a join or churn
+    # dated on the 1st belongs to the month that ends that day, and every row keeps
+    # active(stop) = active(start) + joins - churns exactly.
     return c.join <= d and (c.churn is None or c.churn > d)
 
 
@@ -143,7 +147,7 @@ def build_basis(
     rate, avg_value = new_customer_rate(customers, analysis_date)
     dispersion = arrival_dispersion(customers, analysis_date) if new_per_month is None else None
     return {
-        "start_month": month_key(analysis_date),
+        "start_month": month_key(forecast_start(analysis_date)),
         "hazard": list(table.hazard),
         "tail_hazard": table.tail,
         "max_reliable_age": table.max_age,
@@ -325,7 +329,7 @@ def forecast(
     expected = project(basis, horizon, [1.0] * horizon, 1.0)
     seed = seed_for(fingerprint, str(horizon), repr(basis["new_per_month"]), str(draws))
     bands = monte_carlo(table, basis, horizon, draws, seed)
-    start = month_start(analysis_date)
+    start = forecast_start(analysis_date)
     points = []
     for e, b in zip(expected, bands, strict=True):
         points.append(

@@ -65,7 +65,7 @@ function change(now: number, before: number, l: Locale): string {
 // KPI values count up from zero only the first time the strip is seen in a page load.
 let countedUp = false;
 
-export function KpiStrip({ kpis, forecast, analysisDate }: { kpis: Kpis; forecast: Forecast | null; analysisDate: string }) {
+export function KpiStrip({ kpis, forecast, analysisDate, currency }: { kpis: Kpis; forecast: Forecast | null; analysisDate: string; currency: string | null }) {
   const { t, locale } = useI18n();
   const strip = useRef<HTMLDivElement>(null);
   const seen = useInView(strip, { once: true });
@@ -114,9 +114,9 @@ export function KpiStrip({ kpis, forecast, analysisDate }: { kpis: Kpis; forecas
         accent
         label={t("kpi.atRisk")}
         help={t("kpi.atRiskHelp")}
-        value={count(kpis.mrr_at_risk, (v) => moneyShort(v, locale))}
-        period={t("kpi.ofMrr", { mrr: moneyShort(kpis.mrr, locale) })}
-        trend={{ text: t("kpi.lostLast", { amount: moneyShort(kpis.mrr_lost_last_month, locale) }), direction: riskDelta > 0 ? "up" : riskDelta < 0 ? "down" : "flat", good: null }}
+        value={count(kpis.mrr_at_risk, (v) => moneyShort(v, locale, currency))}
+        period={t("kpi.ofMrr", { mrr: moneyShort(kpis.mrr, locale, currency) })}
+        trend={{ text: t("kpi.lostLast", { amount: moneyShort(kpis.mrr_lost_last_month, locale, currency) }), direction: riskDelta > 0 ? "up" : riskDelta < 0 ? "down" : "flat", good: null }}
       />
     </div>
   );

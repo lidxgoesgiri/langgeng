@@ -129,7 +129,7 @@
      "path": "survival.finding.ratio",
      "op": ">=",
      "value": 4,
-     "actual": 8.91,
+     "actual": 8.88,
      "passed": true
     },
     {
@@ -177,7 +177,7 @@
        "customers": 3,
        "small": true,
        "median_lifetime_months": null,
-       "median_note": "Survival stays above 50% for all 1 observed months.",
+       "median_note": "Survival stays above 50% for all 0 observed months.",
        "curve": [
         {
          "month": 0,
@@ -188,21 +188,10 @@
          "ci_low": 1.0,
          "ci_high": 1.0,
          "hazard": 0.0
-        },
-        {
-         "month": 1,
-         "at_risk": 3,
-         "churned": 1,
-         "censored": 2,
-         "survival": 0.666667,
-         "ci_low": 0.054073,
-         "ci_high": 0.945206,
-         "hazard": 0.333333
         }
        ],
        "hazard": [
-        0.0,
-        0.333333
+        0.0
        ]
       },
       {

@@ -34,6 +34,7 @@ class Dataset:
     rows_invalid: int
     segments: dict[str, int]
     segment_filter: list[str]
+    currency: str | None = None
     warnings: list[dict] = field(default_factory=list)
 
     @property
@@ -51,6 +52,7 @@ class Dataset:
             "segments": [{"name": k, "customers": v} for k, v in sorted(self.segments.items())],
             "segment_filter": self.segment_filter,
             "synthetic": self.cacheable,
+            "currency": self.currency,
         }
 
 
@@ -203,5 +205,7 @@ def resolve(req: AnalysisRequest) -> Dataset:
         rows_invalid=parsed.rows_invalid,
         segments=segments,
         segment_filter=wanted,
+        # Demo data is written in plain digits but is Rupiah by construction.
+        currency=parsed.currency or ("IDR" if key.startswith("demo:") else None),
         warnings=warnings,
     )

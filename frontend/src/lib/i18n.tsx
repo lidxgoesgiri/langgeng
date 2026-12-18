@@ -153,7 +153,6 @@ const en = {
   "sim.title": "What if you act?",
   "sim.sub": "Same engine as the forecast · 12 months · runs in your browser on every move",
   "sim.churn": "Change in churn",
-  "sim.churnHint": "−20% means 1 in 5 would-be leavers stays",
   "sim.price": "Price change",
   "sim.cost": "Cost per customer per month",
   "sim.duration": "Intervention length",
@@ -181,6 +180,7 @@ const en = {
   "ex.source.claude": "Explained by Claude · numbers from the engine",
   "ex.source.template": "Explained by template · numbers from the engine",
   "ex.loading": "Writing the explanation…",
+  "ex.failed": "The explanation could not be loaded. Every number on this page comes from the engine and is unaffected.",
   "ex.why": "The model may only use named placeholders for numbers; any digit it writes itself is rejected and this template is shown instead.",
 
   "bt.title.good": "Tested on past months, the forecast missed by {mape} on average.",
@@ -197,6 +197,25 @@ const en = {
   "bt.cal.overconfident": "Intervals are too narrow here: reality left them more often than promised. Shown as is.",
   "bt.cal.conservative": "Intervals are wide here: they caught every actual value.",
   "bt.cutoff": "Cutoff",
+  "bt.month": "Month",
+  "fc.hiddenFew": "Monthly churn needs at least {n} customers at risk in their first month of life; this file has fewer. Add more customers and try again.",
+  "fc.source.avg3": "average of the last 3 complete months",
+  "fc.source.user": "set by you",
+  "sim.churnHint.down": "{n} of every 100 customers who would have left stay instead",
+  "sim.churnHint.up": "{n} more customers leave for every 100 who would have left anyway",
+  "sim.churnHint.zero": "No change: churn follows the forecast",
+  "method.forecast": "Forecast",
+  "method.km.text": "Kaplan–Meier per monthly join cohort; customers still active are right-censored after their last fully observed month, and churn inside a month still running at the analysis date is held back the same way. 95% bands: Greenwood variance on the log-log scale. Hazard(t) = churned(t) / at_risk(t). Median lifetime = first month with survival ≤ 0.5.",
+  "method.fc.text": "Pooled age-specific hazards from Kaplan–Meier; expected path in closed form; prediction intervals from {draws} Monte Carlo draws with a parametric bootstrap of each age's hazard, binomial churn among active customers and Gamma-Poisson new arrivals (dispersion fitted to the last 12 months of joins). Ages beyond the last one with enough customers at risk reuse the pooled hazard of the last reliable ages (extrapolated). Seed derived from the payload.",
+  "method.bt.text": "Rolling-origin backtest: for each cutoff the data is truncated (later joins removed, later churns treated as still active), the forecast is rebuilt, and months 1–3 are compared with the customers actually active. MAPE = mean |forecast − actual| / actual.",
+  "method.test.cohort_spike": "one-sided Fisher exact test vs all other cohorts at the same age; Bonferroni-corrected over every eligible test; the largest excess loss wins",
+  "method.test.age_spike": "one-sided Fisher exact test vs the two months on each side, all cohorts; Bonferroni-corrected over every eligible test; the largest excess loss wins",
+  "warn.FC_SHORT_AGES": "Only {months} months of customer age have at least {min} customers at risk; older ages reuse the last observed hazard.",
+  "warn.BT_FEW_POINTS": "Only {points} forecast points were testable; coverage is a rough estimate.",
+  "seg.Pelajar": "School students",
+  "seg.Mahasiswa": "University students",
+  "seg.Pekerja": "Working adults",
+  "seg.Jasa": "Services",
   "bt.predicted": "Forecast",
   "bt.actual": "Actual",
   "bt.inside": "Inside 80%",
@@ -239,6 +258,9 @@ const en = {
   "report.verify": "Verify signature",
   "report.valid": "Signature valid: the text matches what the server signed.",
   "report.invalid": "Signature does not match: the text was changed.",
+  "report.tamper": "Test tamper detection",
+  "report.tamperCaught": "Changed one digit in a copy ({from} → {to}) and verified it: the signature no longer matches, so the edit is caught.",
+  "report.tamperMissed": "Changed one digit in a copy ({from} → {to}), yet the signature still matched.",
   "report.signature": "Signature",
   "report.noData": "Open a dataset in the lab first; the report follows what you see there.",
   "report.scenario": "Includes your simulator scenario: churn {churn}, price {price}, cost {cost}/customer/month for {duration} months.",
@@ -432,7 +454,6 @@ const id: Record<Key, string> = {
   "sim.title": "Bagaimana kalau Anda bertindak?",
   "sim.sub": "Mesin yang sama dengan forecast · 12 bulan · dihitung di browser setiap slider bergeser",
   "sim.churn": "Perubahan churn",
-  "sim.churnHint": "−20% berarti 1 dari 5 calon pergi tetap bertahan",
   "sim.price": "Perubahan harga",
   "sim.cost": "Biaya per pelanggan per bulan",
   "sim.duration": "Durasi intervensi",
@@ -460,6 +481,7 @@ const id: Record<Key, string> = {
   "ex.source.claude": "Dijelaskan oleh Claude · angka dari mesin",
   "ex.source.template": "Dijelaskan oleh template · angka dari mesin",
   "ex.loading": "Menulis penjelasan…",
+  "ex.failed": "Penjelasan belum bisa dimuat. Semua angka di halaman ini berasal dari mesin dan tidak terpengaruh.",
   "ex.why": "Model hanya boleh memakai placeholder bernama untuk angka; digit yang ia tulis sendiri ditolak dan template ini yang ditampilkan.",
 
   "bt.title.good": "Diuji ke bulan-bulan lalu, forecast meleset rata-rata {mape}.",
@@ -476,6 +498,25 @@ const id: Record<Key, string> = {
   "bt.cal.overconfident": "Interval terlalu sempit di sini: realisasi keluar lebih sering dari yang dijanjikan. Ditampilkan apa adanya.",
   "bt.cal.conservative": "Interval lebar di sini: semua nilai aktual tertangkap.",
   "bt.cutoff": "Titik potong",
+  "bt.month": "Bulan",
+  "fc.hiddenFew": "Churn bulanan butuh minimal {n} pelanggan berisiko di bulan pertama mereka; file ini punya lebih sedikit. Tambahkan pelanggan lalu coba lagi.",
+  "fc.source.avg3": "rata-rata 3 bulan lengkap terakhir",
+  "fc.source.user": "diatur olehmu",
+  "sim.churnHint.down": "{n} dari setiap 100 pelanggan yang akan pergi tetap bertahan",
+  "sim.churnHint.up": "{n} pelanggan tambahan pergi untuk setiap 100 yang memang akan pergi",
+  "sim.churnHint.zero": "Tanpa perubahan: churn mengikuti forecast",
+  "method.forecast": "Forecast",
+  "method.km.text": "Kaplan–Meier per cohort bulan bergabung; pelanggan yang masih aktif disensor kanan setelah bulan terakhir yang teramati penuh, dan churn di bulan yang masih berjalan pada tanggal analisis ditahan dengan cara yang sama. Pita 95%: varians Greenwood pada skala log-log. Hazard(t) = berhenti(t) / berisiko(t). Median umur = bulan pertama dengan survival ≤ 0,5.",
+  "method.fc.text": "Hazard per umur gabungan dari Kaplan–Meier; jalur ekspektasi dalam bentuk tertutup; interval prediksi dari {draws} simulasi Monte Carlo dengan bootstrap parametrik hazard tiap umur, churn binomial di antara pelanggan aktif, dan kedatangan baru Gamma-Poisson (dispersi dipasang pada 12 bulan terakhir pendaftaran). Umur setelah umur terakhir yang cukup pelanggan berisiko memakai hazard gabungan umur andal terakhir (ekstrapolasi). Seed diturunkan dari payload.",
+  "method.bt.text": "Backtest rolling-origin: untuk tiap titik potong data dipotong (pendaftaran sesudahnya dibuang, churn sesudahnya dianggap masih aktif), forecast dibangun ulang, lalu bulan 1–3 dibandingkan dengan pelanggan yang benar-benar aktif. MAPE = rata-rata |forecast − aktual| / aktual.",
+  "method.test.cohort_spike": "uji eksak Fisher satu arah vs semua cohort lain pada umur yang sama; koreksi Bonferroni atas semua uji yang memenuhi syarat; kehilangan berlebih terbesar yang dipilih",
+  "method.test.age_spike": "uji eksak Fisher satu arah vs dua bulan di tiap sisi, semua cohort; koreksi Bonferroni atas semua uji yang memenuhi syarat; kehilangan berlebih terbesar yang dipilih",
+  "warn.FC_SHORT_AGES": "Hanya {months} bulan umur pelanggan yang punya minimal {min} pelanggan berisiko; umur lebih tua memakai hazard terakhir yang teramati.",
+  "warn.BT_FEW_POINTS": "Hanya {points} titik forecast yang bisa diuji; cakupan interval hanya perkiraan kasar.",
+  "seg.Pelajar": "Pelajar",
+  "seg.Mahasiswa": "Mahasiswa",
+  "seg.Pekerja": "Pekerja",
+  "seg.Jasa": "Jasa",
   "bt.predicted": "Forecast",
   "bt.actual": "Aktual",
   "bt.inside": "Di dalam 80%",
@@ -518,6 +559,9 @@ const id: Record<Key, string> = {
   "report.verify": "Verifikasi tanda tangan",
   "report.valid": "Tanda tangan valid: teks sama persis dengan yang ditandatangani server.",
   "report.invalid": "Tanda tangan tidak cocok: teks sudah diubah.",
+  "report.tamper": "Uji deteksi perubahan",
+  "report.tamperCaught": "Satu digit di salinan diubah ({from} → {to}) lalu diverifikasi: tanda tangan tidak cocok lagi, jadi perubahan terdeteksi.",
+  "report.tamperMissed": "Satu digit di salinan diubah ({from} → {to}), tetapi tanda tangan masih cocok.",
   "report.signature": "Tanda tangan",
   "report.noData": "Buka dataset di lab dulu; laporan mengikuti apa yang Anda lihat di sana.",
   "report.scenario": "Termasuk skenario simulator Anda: churn {churn}, harga {price}, biaya {cost}/pelanggan/bulan selama {duration} bulan.",
@@ -567,6 +611,13 @@ type Vars = Record<string, string | number>;
 export function translate(locale: Locale, key: Key, vars?: Vars): string {
   const text = DICT[locale][key] ?? en[key] ?? key;
   return vars ? text.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? `{${k}}`)) : text;
+}
+
+/** The engine names where the new-customer rate came from in English; show it in the active language. */
+export function sourceLabel(source: string | undefined, t: (k: Key) => string): string {
+  if (source === "average of the last 3 complete months") return t("fc.source.avg3");
+  if (source === "set by user") return t("fc.source.user");
+  return source ?? "";
 }
 
 type Ctx = { locale: Locale; setLocale: (l: Locale) => void; t: (key: Key, vars?: Vars) => string };

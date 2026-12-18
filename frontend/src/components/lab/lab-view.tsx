@@ -12,7 +12,7 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import type { Cohort, Finding, Survival } from "@/lib/api/types";
 import { isDemoId } from "@/lib/demo";
 import { dateLabel, monthLabel, num, pct } from "@/lib/format";
-import { useI18n, type MessageKey } from "@/lib/i18n";
+import { sourceLabel, useI18n, type MessageKey } from "@/lib/i18n";
 import { LabProvider, useLab } from "@/lib/store";
 
 import { KpiStrip } from "./kpi-strip";
@@ -160,11 +160,18 @@ function ForecastCard() {
   const { data } = useLab();
   const fc = data?.forecast;
   if (!fc) {
-    const periods = (data?.forecastError?.details?.[0]?.periods as number | undefined) ?? 0;
+    // Too little history reports `periods`; too few customers at risk reports `min_at_risk`.
+    const detail = data?.forecastError?.details?.[0] ?? {};
+    const why =
+      typeof detail.periods === "number"
+        ? t("fc.hiddenWhy", { n: detail.periods })
+        : typeof detail.min_at_risk === "number"
+          ? t("fc.hiddenFew", { n: detail.min_at_risk })
+          : t("err.INSUFFICIENT_HISTORY");
     return (
       <section id="forecast" className="rounded-2xl border border-line bg-surface p-5">
         <h2 className="text-lg font-semibold">{t("fc.hidden")}</h2>
-        <p className="mt-1 text-ink-2">{t("fc.hiddenWhy", { n: periods })}</p>
+        <p className="mt-1 text-ink-2">{why}</p>
       </section>
     );
   }
@@ -193,7 +200,7 @@ function ForecastCard() {
       title={t(end.active.expected >= start ? "fc.title.up" : "fc.title.down", vars)}
       subtitle={t("fc.sub", { draws: fc.assumptions.draws })}
       alt={t("fc.alt", { start: num(start, locale), end: vars.value, month: vars.month, lo: num(end.active.p10, locale), hi: num(end.active.p90, locale) })}
-      summary={`${t("fc.summary")} ${t("fc.assumption", { n: num(fc.assumptions.new_customers_per_month, locale, 1), source: fc.assumptions.new_customers_source })}`}
+      summary={`${t("fc.summary")} ${t("fc.assumption", { n: num(fc.assumptions.new_customers_per_month, locale, 1), source: sourceLabel(fc.assumptions.new_customers_source, t) })}`}
       legend={
         <div className="flex flex-wrap gap-x-4 gap-y-1">
           <LegendItem color="var(--ink)" label={t("fc.history")} />
@@ -278,7 +285,7 @@ function LabBody() {
       )}
       {/* keyed so the banner re-enters when another dataset or segment filter changes the finding */}
       <AttentionBanner key={`${survival.finding.type}-${survival.finding.cohort ?? ""}-${survival.finding.month ?? ""}`} finding={survival.finding} />
-      <KpiStrip kpis={survival.kpis} forecast={data.forecast} analysisDate={survival.analysis_date} />
+      <KpiStrip kpis={survival.kpis} forecast={data.forecast} analysisDate={survival.analysis_date} currency={survival.dataset.currency} />
       <a href="#heatmap" className="sr-only focus:not-sr-only">
         {t("nav.skipData")}
       </a>

@@ -13,6 +13,7 @@ import logging
 import re
 import threading
 from collections import OrderedDict
+from collections.abc import Callable
 
 from app.platform.config import get_settings
 
@@ -111,14 +112,20 @@ def _pct(share: float | None, locale: str) -> str:
     return _num(share * 100, locale, 1) + "%"
 
 
-def _money(value: float, locale: str) -> str:
+# Symbol before the amount, per currency and locale; a plain-number CSV gets none.
+_SYMBOL = {"IDR": {"id": "Rp", "en": "IDR "}, "USD": "$", "EUR": "€", "GBP": "£"}
+
+
+def _money(value: float, locale: str, currency: str | None = "IDR") -> str:
+    symbol = _SYMBOL.get(currency or "", "")
+    symbol = symbol[locale] if isinstance(symbol, dict) else symbol
     if abs(value) >= 1_000_000:
         body, unit = _num(value / 1_000_000, locale, 1), (" jt" if locale == "id" else "M")
     elif abs(value) >= 1_000:
         body, unit = _num(value / 1_000, locale, 0), (" rb" if locale == "id" else "K")
     else:
         body, unit = _num(value, locale, 0), ""
-    return f"Rp{body}{unit}" if locale == "id" else f"IDR {body}{unit}"
+    return f"{'−' if value < 0 else ''}{symbol}{body.lstrip('-')}{unit}"
 
 
 def month_label(key: str | None, locale: str) -> str:
@@ -130,11 +137,12 @@ def month_label(key: str | None, locale: str) -> str:
 
 def build_facts(survival: dict, forecast: dict | None, locale: str) -> dict[str, str]:
     f, k = survival["finding"], survival["kpis"]
+    currency = survival["dataset"].get("currency")
     facts = {
         "active_customers": _num(k["active_customers"], locale),
         "monthly_churn": _pct(k["monthly_churn_rate"], locale),
-        "mrr": _money(k["mrr"], locale),
-        "mrr_at_risk": _money(k["mrr_at_risk"], locale),
+        "mrr": _money(k["mrr"], locale, currency),
+        "mrr_at_risk": _money(k["mrr_at_risk"], locale, currency),
         "median_lifetime": (
             f"{k['median_lifetime_months']} " + ("bulan" if locale == "id" else "months")
             if k["median_lifetime_months"] is not None
@@ -178,7 +186,9 @@ def check_text(text: str, facts: dict[str, str], limit: int) -> bool:
         return False
     if any(name not in facts for name in _PLACEHOLDER.findall(text)):
         return False
-    return not _DIGIT.search(_PLACEHOLDER.sub("", text))
+    rest = _PLACEHOLDER.sub("", text)
+    # A brace left over is a malformed placeholder ({Cohort}, {month) that would print raw.
+    return not _DIGIT.search(rest) and "{" not in rest and "}" not in rest
 
 
 def _actions(ids: list[str], locale: str) -> list[dict]:
@@ -304,7 +314,15 @@ def _ask_claude(kind: str, facts: dict[str, str], locale: str) -> dict:
     return data
 
 
-def explain(survival: dict, forecast: dict | None, locale: str, mode: str) -> dict:
+def explain(
+    survival: dict,
+    forecast: dict | None,
+    locale: str,
+    mode: str,
+    llm_allowed: Callable[[], bool] = lambda: True,
+) -> dict:
+    """`llm_allowed` is asked only on a cache miss, so a cached answer never spends the caller's
+    Claude budget; when it says no, the template answers instead of an error."""
     kind = survival["finding"]["type"]
     facts = build_facts(survival, forecast, locale)
     s = get_settings()
@@ -322,6 +340,9 @@ def explain(survival: dict, forecast: dict | None, locale: str, mode: str) -> di
             hit = _cache.get(key)
         if hit is not None:
             return {**hit, "facts": facts, "finding_type": kind, "cached": True}
+        if not llm_allowed():
+            result = template(kind, facts, locale, "rate_limited")
+            return {**result, "facts": facts, "finding_type": kind, "cached": False}
         result = _llm_or_template(kind, facts, locale)
         if result["source"] == "claude":
             with _cache_lock:

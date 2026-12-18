@@ -89,3 +89,15 @@ def test_age_cliff_is_found():
 
 def test_healthy_dataset_stays_quiet():
     assert _finding("saas")["type"] == "stable"
+
+
+def test_tail_months_with_under_five_at_risk_are_cut():
+    from app.survival.engine import KMPoint, trim_tail
+
+    curve = [
+        KMPoint(0, 40, 0, 0, 1.0, 1.0, 1.0),
+        KMPoint(1, 40, 4, 30, 0.9, 0.8, 0.95),
+        KMPoint(2, 6, 1, 4, 0.75, 0.5, 0.9),
+        KMPoint(3, 1, 1, 0, 0.0, 0.0, 0.0),  # one customer who joined on the 1st
+    ]
+    assert [p.month for p in trim_tail(curve)] == [0, 1, 2]

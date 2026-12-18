@@ -73,5 +73,10 @@ def previous_complete_month(analysis_date: date) -> tuple[date, date]:
     return add_months(end, -1), end
 
 
+def forecast_start(analysis_date: date) -> date:
+    """First month after the last complete one, so a forecast never repeats a history month."""
+    return previous_complete_month(analysis_date)[1]
+
+
 def day_before(d: date) -> date:
     return d - timedelta(days=1)

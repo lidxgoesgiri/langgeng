@@ -20,7 +20,9 @@ type Props = {
 export function RangeField({ label, value, min, max, step, unit, hint, format, onChange }: Props) {
   const id = useId();
   const [draft, setDraft] = useState<string | null>(null);
-  const clamp = (v: number) => Math.min(max, Math.max(min, Math.round(v / step) * step));
+  // Round to the step's decimals so a 0.1 step never shows 0.30000000000000004.
+  const snap = (v: number) => Number(v.toFixed(Math.max(0, Math.ceil(-Math.log10(step)))));
+  const clamp = (v: number) => Math.min(max, Math.max(min, snap(Math.round(v / step) * step)));
   const commit = () => {
     if (draft === null) return;
     const v = Number(draft.replace(",", "."));
@@ -44,7 +46,7 @@ export function RangeField({ label, value, min, max, step, unit, hint, format, o
           step={step}
           value={[value]}
           origin={min < 0 && max > 0 ? 0 : undefined}
-          onValueChange={([v]) => onChange(v)}
+          onValueChange={([v]) => onChange(snap(v))}
           className="min-w-0 flex-1"
           thumbProps={{
             id,

@@ -118,3 +118,16 @@ export function simulate(basis: SimulationBasis, p: ScenarioParams): SimResult {
     },
   };
 }
+
+/** Intervention-cost slider from what an active customer pays per month (ARPU): up to half of it
+ *  in round 1-2-5 steps near ARPU/200, starting at about 3% of it. The same slider then fits a
+ *  Rp 120,000 coffee plan and a $29 SaaS plan. */
+export function costScale(basis: SimulationBasis) {
+  const count = basis.groups.reduce((a, g) => a + g.count, 0);
+  const arpu = count ? basis.groups.reduce((a, g) => a + g.value, 0) / count : basis.avg_value_new;
+  const raw = Math.max(arpu, 0.01) / 200;
+  const unit = 10 ** Math.floor(Math.log10(raw));
+  const step = [5, 2, 1].map((m) => m * unit).find((s) => s <= raw) ?? unit;
+  const on = (x: number) => Number((x * step).toPrecision(12));
+  return { step, max: on(Math.ceil((arpu * 0.5) / step)), suggested: on(Math.max(1, Math.round((arpu * 0.03) / step))) };
+}

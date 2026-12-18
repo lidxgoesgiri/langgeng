@@ -81,9 +81,12 @@ export function SurvivalChart({
   useEffect(() => {
     if (!drawing || !inView) return;
     // Safety net: the annotation must show even if Recharts never reports the end of the draw.
-    const id = setTimeout(finish, 1600);
+    const id = setTimeout(() => {
+      if (reveal) played.add(reveal);
+      setFinished(true);
+    }, 1600);
     return () => clearTimeout(id);
-  });
+  }, [drawing, inView, reveal]);
   const showLines = !drawing || inView;
   // After the first paint, a new dataset, segment or cohort morphs the curves for 400 ms instead of redrawing them.
   const [settled, setSettled] = useState(false);

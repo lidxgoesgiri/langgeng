@@ -34,6 +34,11 @@ export function DatasetBar({ meta, source, survival }: { meta: DemoMeta | null; 
   const { t, locale } = useI18n();
   const { segments, setSegments, open } = useLab();
   const ds = survival.dataset;
+  // Demo segment names are Indonesian; the known ones read in the active language.
+  const segName = (n: string) => {
+    const out = t(`seg.${n}` as MessageKey);
+    return out === `seg.${n}` ? n : out;
+  };
   const name = source.kind === "demo" && meta ? `${meta.name[locale]} · ${meta.kind[locale]}` : source.kind === "csv" ? source.name : "";
   return (
     <div className="grid gap-3 rounded-2xl border border-line bg-surface p-4">
@@ -86,10 +91,10 @@ export function DatasetBar({ meta, source, survival }: { meta: DemoMeta | null; 
                 <ToggleGroupItem
                   key={s.name}
                   value={s.name}
-                  aria-label={on ? t("lab.removeSegment", { name: s.name }) : t("lab.addSegment", { name: s.name })}
+                  aria-label={on ? t("lab.removeSegment", { name: segName(s.name) }) : t("lab.addSegment", { name: segName(s.name) })}
                   className="rounded-full font-normal data-[state=on]:font-semibold"
                 >
-                  {s.name}
+                  {segName(s.name)}
                   <span className="num text-xs text-ink-3">{num(s.customers, locale)}</span>
                   {on && <X aria-hidden className="size-3.5" />}
                 </ToggleGroupItem>
@@ -145,9 +150,29 @@ export function AttentionBanner({ finding }: { finding: Finding }) {
   );
 }
 
+/** Forecast and backtest warnings arrive as English sentences; known ones get a code so they translate. */
+function engineWarning(text: string): { code: string; params: Record<string, string>; message: string } {
+  const fc = text.match(/^Only (\d+) months of customer age have at least (\d+) customers at risk/);
+  if (fc) return { code: "FC_SHORT_AGES", params: { months: fc[1], min: fc[2] }, message: text };
+  const bt = text.match(/^Only (\d+) forecast points were testable/);
+  if (bt) return { code: "BT_FEW_POINTS", params: { points: bt[1] }, message: text };
+  return { code: "", params: {}, message: text };
+}
+
 export function ExplainPanel({ explain, loading }: { explain: Explain | null; loading: boolean }) {
   const { t } = useI18n();
-  const { setScenario } = useLab();
+  const { setScenario, retryExplain } = useLab();
+  if (!explain && !loading) {
+    // No bundled text to fall back on (segments or a CSV) and the live call failed.
+    return (
+      <section role="status" className="grid justify-items-start gap-3 rounded-2xl border border-line bg-surface p-4">
+        <p className="text-ink-2">{t("ex.failed")}</p>
+        <Button variant="outline" onClick={retryExplain}>
+          {t("lab.retry")}
+        </Button>
+      </section>
+    );
+  }
   if (!explain) {
     return (
       <section className="grid gap-2 rounded-2xl border border-line bg-surface p-4" aria-busy="true">
@@ -238,7 +263,7 @@ export function BacktestCard({ backtest }: { backtest: Backtest | null }) {
         filename: "langgeng-backtest.csv",
         columns: [
           { key: "cutoff", label: t("bt.cutoff") },
-          { key: "month", label: t("fc.history") },
+          { key: "month", label: t("bt.month") },
           { key: "predicted", label: t("bt.predicted"), numeric: true },
           { key: "actual", label: t("bt.actual"), numeric: true },
           { key: "band", label: t("fc.band", { p: 80 }), numeric: true },
@@ -268,7 +293,12 @@ export function BacktestCard({ backtest }: { backtest: Backtest | null }) {
 
 export function MethodFooter({ survival, forecast, backtest, meta }: { survival: Survival; forecast: Forecast | null; backtest: Backtest | null; meta: DemoMeta | null }) {
   const { t, locale } = useI18n();
-  const warnings = survival.warnings;
+  // Forecast and backtest repeat the dataset warnings; show each one once, in the active language.
+  const seen = new Set<string>();
+  const warnings = [...survival.warnings, ...[...(forecast?.warnings ?? []), ...(backtest?.warnings ?? [])].map(engineWarning)].filter((w) => {
+    const key = JSON.stringify(w);
+    return !seen.has(key) && seen.add(key);
+  });
   return (
     <section aria-labelledby="method-title" className="grid gap-3 rounded-2xl border border-line bg-surface-2/60 p-4 text-sm text-ink-2 sm:p-5">
       <h2 id="method-title" className="text-base font-semibold text-ink">
@@ -280,22 +310,22 @@ export function MethodFooter({ survival, forecast, backtest, meta }: { survival:
         <dt className="font-semibold text-ink">{t("method.date")}</dt>
         <dd>{dateLabel(survival.analysis_date, locale)}</dd>
         <dt className="font-semibold text-ink">Kaplan–Meier</dt>
-        <dd>{survival.method}</dd>
+        <dd>{t("method.km.text")}</dd>
         <dt className="font-semibold text-ink">{t("method.finding")}</dt>
         <dd>
-          {survival.finding.test}
+          {survival.finding.type === "stable" ? survival.finding.test : t(`method.test.${survival.finding.type}` as MessageKey)}
           {survival.finding.p_value !== null && ` (p = ${survival.finding.p_value.toExponential(1)}, α/m = ${survival.finding.alpha_bonferroni?.toExponential(1)}, m = ${survival.finding.comparisons})`}
         </dd>
         {forecast && (
           <>
-            <dt className="font-semibold text-ink">Forecast</dt>
-            <dd>{forecast.method}</dd>
+            <dt className="font-semibold text-ink">{t("method.forecast")}</dt>
+            <dd>{t("method.fc.text", { draws: forecast.assumptions.draws })}</dd>
           </>
         )}
         {backtest && (
           <>
             <dt className="font-semibold text-ink">Backtest</dt>
-            <dd>{backtest.method}</dd>
+            <dd>{t("method.bt.text")}</dd>
           </>
         )}
       </dl>
@@ -304,7 +334,7 @@ export function MethodFooter({ survival, forecast, backtest, meta }: { survival:
           {warnings.map((w, i) => (
             <li key={i} className="flex gap-2">
               <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0 text-risk" />
-              {t(`warn.${w.code}` as MessageKey, Object.fromEntries(Object.entries(w.params).map(([k, v]) => [k, Array.isArray(v) ? v.join(", ") : String(v)])))}
+              {w.code ? t(`warn.${w.code}` as MessageKey, Object.fromEntries(Object.entries(w.params).map(([k, v]) => [k, Array.isArray(v) ? v.join(", ") : String(v)]))) : w.message}
             </li>
           ))}
         </ul>

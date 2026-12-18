@@ -1,7 +1,8 @@
 """Turn survival curves into the one finding a business owner should act on.
 
 Candidates, each tested with a one-sided Fisher exact test against a comparison group and a
-Bonferroni threshold over every test run, so a healthy dataset stays quiet:
+Bonferroni threshold over every eligible test, counted before looking at which way each
+difference points, so a healthy dataset stays quiet:
 
 1. cohort_spike: a cohort loses more customers at some age than all other cohorts did at that
    same age (leave-one-out comparison).
@@ -94,8 +95,8 @@ def _cohort_cells(cohorts: list[CohortCurve]) -> list[tuple]:
         for p in c.curve[1:]:
             n0 = total_n[p.month] - p.at_risk
             d0 = total_d[p.month] - p.churned
-            if p.at_risk >= MIN_COHORT_AT_RISK and n0 >= MIN_OTHERS_AT_RISK and p.hazard > d0 / n0:
-                cells.append(("cohort_spike", c.cohort, p, d0, n0))
+            if p.at_risk >= MIN_COHORT_AT_RISK and n0 >= MIN_OTHERS_AT_RISK:
+                cells.append(("cohort_spike", c.cohort, p, d0, n0, p.hazard > d0 / n0))
     return cells
 
 
@@ -111,16 +112,19 @@ def _age_cells(pooled: list[KMPoint]) -> list[tuple]:
         d0 = sum(a.churned for a in around)
         n0 = sum(a.at_risk for a in around)
         prev = usable[t - 1].hazard if t - 1 in usable else 0.0
-        if p.hazard > prev and p.hazard > d0 / n0:
-            cells.append(("age_spike", None, p, d0, n0))
+        cells.append(("age_spike", None, p, d0, n0, p.hazard > prev and p.hazard > d0 / n0))
     return cells
 
 
 def headline_finding(cohorts: list[CohortCurve], pooled: list[KMPoint]) -> dict:
     cells = _cohort_cells(cohorts) + _age_cells(pooled)
+    # m counts every eligible test; dropping the ones that point the wrong way first would
+    # shrink m after seeing the data and make the threshold too loose.
     threshold = ALPHA / max(len(cells), 1)
     best = None
-    for kind, cohort, p, d0, n0 in cells:
+    for kind, cohort, p, d0, n0, rising in cells:
+        if not rising:
+            continue  # one-sided: a lower rate can never be the spike
         p_value = fisher_greater(p.churned, p.at_risk, d0, n0)
         if p_value > threshold:
             continue

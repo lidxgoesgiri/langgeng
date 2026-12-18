@@ -2,9 +2,10 @@ from datetime import date
 
 import pytest
 
+from app.audit.backtest import truncate
 from app.conftest import demo
 from app.demo.catalog import ANALYSIS_DATE, load_csv
-from app.forecast.engine import forecast, project
+from app.forecast.engine import build_basis, forecast, history, project
 from app.ingest.csv_guard import Customer, parse_csv
 from app.platform.apperr import AppError
 
@@ -61,3 +62,15 @@ def test_too_little_history_is_refused():
         forecast(customers, date(2026, 12, 1), 6, "short")
     assert err.value.code == "INSUFFICIENT_HISTORY"
     assert err.value.details[0]["required"] == 3
+
+
+@pytest.mark.parametrize(
+    ("analysis_date", "last_history", "first_forecast"),
+    [(date(2026, 10, 31), "2026-10", "2026-11"), (date(2026, 11, 15), "2026-10", "2026-11")],
+)
+def test_forecast_starts_after_the_last_history_month(analysis_date, last_history, first_forecast):
+    customers = truncate(parse_csv(load_csv("umkm"), 50_000).customers, analysis_date)
+    result = forecast(customers, analysis_date, 3, "month-end")
+    assert history(customers, analysis_date)[-1]["month"] == last_history
+    assert result["forecast"][0]["month"] == first_forecast
+    assert build_basis(customers, analysis_date)["start_month"] == first_forecast

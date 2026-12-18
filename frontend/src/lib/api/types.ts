@@ -13,6 +13,8 @@ export type DatasetInfo = {
   segments: { name: string; customers: number }[];
   segment_filter: string[];
   synthetic: boolean;
+  /** ISO code read from the CSV's money cells ("Rp", "$", "EUR"...); null when they are plain numbers. */
+  currency: string | null;
 };
 
 export type Warning = { code: string; message: string; params: Record<string, unknown> };
