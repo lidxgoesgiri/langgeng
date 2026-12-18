@@ -318,6 +318,31 @@ table,
   to { opacity: 1; transform: translateY(0); }
 }
 
+/* Keep the hero's scroll transform independent of its entrance. */
+@keyframes hero-card-in {
+  from { translate: 0 36px; scale: .95; opacity: .75; }
+  to { translate: 0 0; scale: 1; opacity: 1; }
+}
+@keyframes card-in {
+  from { transform: translate3d(0, 64px, 0) scale(.92); }
+  to { transform: none; }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  .hero-card { animation: hero-card-in 700ms cubic-bezier(.2,.75,.3,1) both; }
+  .scroll-card { transform-origin: center top; }
+  @media (width >= 48rem) {
+    .scroll-card + .scroll-card { --card-start: 6svh; }
+    .scroll-card + .scroll-card + .scroll-card { --card-start: 12svh; }
+  }
+  @supports (animation-timeline: view()) and (animation-range: cover 0px cover 38svh) {
+    .scroll-card {
+      animation: card-in auto cubic-bezier(.33,.67,.67,1) both;
+      animation-timeline: view();
+      animation-range: cover var(--card-start, 0px) cover calc(38svh + var(--card-start, 0px));
+    }
+  }
+}
+
 /* Each copy owns both half-gaps, so -50% is precisely one complete sequence. */
 .section-ribbon {
   container-type: inline-size;
@@ -429,7 +454,7 @@ table,
   .section-ribbon { mask-image: none; }
   .ribbon-track { width: auto; }
   .ribbon-group { width: 100%; flex-wrap: wrap; gap: 0 1rem; padding: 0; }
-  .landing-page figure, #upload > div:last-child, #story svg g, #story figure .origin-left, .footer-mark svg {
+  .landing-page figure, .scroll-card, #story svg g, #story figure .origin-left, .footer-mark svg {
     clip-path: none !important;
     transform: none !important;
   }

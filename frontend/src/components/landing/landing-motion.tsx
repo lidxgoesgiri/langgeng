@@ -80,6 +80,37 @@ const dotRows = Array.from({ length: 16 }, (_, row) => (
   />
 ));
 
+export function useCardScroll() {
+  useEffect(() => {
+    if (CSS.supports("animation-timeline: view()") &&
+        CSS.supports("animation-range: cover 0px cover 38svh")) return;
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const cards = Array.from(document.querySelectorAll<HTMLElement>(".landing-page .scroll-card"));
+    let stops: (() => void)[] = [];
+    const sync = () => {
+      stops.forEach(stop => stop());
+      if (media.matches) {
+        cards.forEach(card => card.style.removeProperty("transform"));
+        return;
+      }
+      stops = cards.map(target => {
+        const delay = parseFloat(getComputedStyle(target).getPropertyValue("--card-start")) || 0;
+        return scroll(progress => {
+          const remaining = (1 - progress) ** 2;
+          target.style.transform = progress === 1 ? "none"
+            : `translateY(${64 * remaining}px) scale(${1 - 0.08 * remaining})`;
+        }, { target: target.closest<HTMLElement>("#story") ?? target, offset: [`start ${100 - delay}%`, `start ${62 - delay}%`] });
+      });
+    };
+    sync();
+    media.addEventListener("change", sync);
+    return () => {
+      stops.forEach(stop => stop());
+      media.removeEventListener("change", sync);
+    };
+  }, []);
+}
+
 export function AmbientField() {
   return (
     <div aria-hidden="true" className="ambient-field">

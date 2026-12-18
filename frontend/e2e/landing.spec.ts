@@ -56,6 +56,29 @@ test("heading words follow scroll in both directions", async ({ page }) => {
   await expect.poll(async () => (await opacity())[0]).toBeCloseTo(partial[0], 2);
 });
 
+test("cards rise with scroll, reverse and respect reduced motion", async ({ page }) => {
+  const card = page.locator("#plans .scroll-card");
+  const place = (fraction: number) => card.evaluate((el, f) => {
+    let top = 0;
+    for (let node = el as HTMLElement | null; node; node = node.offsetParent as HTMLElement | null) {
+      top += node.offsetTop;
+    }
+    scrollTo({ top: top - innerHeight * f, behavior: "instant" });
+  }, fraction);
+  const lift = () => card.evaluate(el => new DOMMatrix(getComputedStyle(el).transform).m42);
+  await place(0.82);
+  await expect.poll(lift).toBeGreaterThan(10);
+  await expect.poll(lift).toBeLessThan(30);
+  const partial = await lift();
+  await place(0.5);
+  await expect.poll(lift).toBe(0);
+  await place(0.82);
+  await expect.poll(lift).toBeCloseTo(partial, 0);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(card).toHaveCSS("transform", "none");
+  await expect(page.locator(".hero-card")).toHaveCSS("animation-name", "none");
+});
+
 test("the ribbon loops seamlessly and stops with reduced motion", async ({ page }) => {
   const ribbon = page.locator(".section-ribbon");
   await expect(ribbon.getByRole("link")).toHaveCount(6);
