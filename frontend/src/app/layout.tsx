@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 
 import "./globals.css";
 
+import { MotionProvider } from "@/components/motion-provider";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { I18nProvider } from "@/lib/i18n";
@@ -30,16 +31,20 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
+        {/* Entrances start hidden in the HTML; without JavaScript they must still read. */}
+        <noscript dangerouslySetInnerHTML={{ __html: "<style>[data-reveal]{opacity:1!important;transform:none!important}</style>" }} />
       </head>
       <body className="min-h-dvh">
         <I18nProvider>
-          <TooltipProvider>
-            <SiteHeader />
-            <main id="main" tabIndex={-1} className="outline-none">
-              {children}
-            </main>
-            <SiteFooter />
-          </TooltipProvider>
+          <MotionProvider>
+            <TooltipProvider>
+              <SiteHeader />
+              <main id="main" tabIndex={-1} className="outline-none">
+                {children}
+              </main>
+              <SiteFooter />
+            </TooltipProvider>
+          </MotionProvider>
         </I18nProvider>
       </body>
     </html>

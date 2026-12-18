@@ -111,7 +111,7 @@ CSV format: one row per customer with `customer_id`, `join_date` (YYYY-MM-DD) an
 
 ## Acknowledgments
 
-- Open-source libraries: FastAPI, Pydantic, Starlette, the Anthropic Python SDK, Next.js, React, Tailwind CSS, shadcn/ui, Radix UI, tw-animate-css, Recharts, lucide-react, Source Sans 3 (SIL Open Font License), Hypothesis, pytest, Vitest, Playwright and axe-core.
+- Open-source libraries: FastAPI, Pydantic, Starlette, the Anthropic Python SDK, Next.js, React, Tailwind CSS, shadcn/ui, Radix UI, tw-animate-css, Motion, Recharts, lucide-react, Source Sans 3 (SIL Open Font License), Hypothesis, pytest, Vitest, Playwright and axe-core.
 - Prior work: the author's earlier project ChurnSense was used only as a reference for the problem space; all code in this repository was written new during STEM for Tomorrow 2026. The folder layout follows the author's own Marrow project.
 
 ## License

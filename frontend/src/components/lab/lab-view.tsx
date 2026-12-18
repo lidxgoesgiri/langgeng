@@ -112,7 +112,7 @@ function SurvivalCard({ survival }: { survival: Survival }) {
         rows,
       }}
     >
-      <SurvivalChart cohorts={survival.cohorts} highlight={highlight} finding={f} />
+      <SurvivalChart cohorts={survival.cohorts} highlight={highlight} finding={f} reveal="lab" />
     </ChartCard>
   );
 }

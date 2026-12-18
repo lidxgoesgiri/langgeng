@@ -194,6 +194,14 @@ table,
   }
 }
 
+/* Kaplan–Meier draw: the band and annotations wait for the highlighted line, then fade in. */
+[data-km-phase] :is(.recharts-area, .recharts-reference-dot, .km-annotation) {
+  transition: opacity 400ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-km-phase="draw"] :is(.recharts-area, .recharts-reference-dot, .km-annotation) {
+  opacity: 0;
+}
+
 /* Recharts: keep the keyboard focus ring visible on the chart surface. */
 .recharts-wrapper:focus-visible,
 .recharts-surface:focus-visible {

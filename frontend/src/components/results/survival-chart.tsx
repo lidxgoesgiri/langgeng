@@ -1,5 +1,7 @@
 "use client";
 
+import { useInView, useReducedMotion } from "motion/react";
+import { useEffect, useRef, useState } from "react";
 import { CartesianGrid, ComposedChart, Area, Label, Line, ReferenceDot, ReferenceLine, Tooltip, XAxis, YAxis } from "recharts";
 
 import type { Cohort, Finding, Locale } from "@/lib/api/types";
@@ -7,6 +9,9 @@ import { monthLabel, num, pct } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 
 const MAX_MONTHS = 24;
+const EASE_OUT = "cubic-bezier(0.22, 1, 0.36, 1)";
+// Draw sequences already played in this page load: they run once, not on every remount.
+const played = new Set<string>();
 
 export function survivalRows(cohorts: Cohort[], highlight: Cohort | undefined) {
   const max = Math.min(MAX_MONTHS, Math.max(0, ...cohorts.map((c) => c.curve.length - 1)));
@@ -52,15 +57,34 @@ export function SurvivalChart({
   finding,
   height = 320,
   compact = false,
+  reveal,
 }: {
   cohorts: Cohort[];
   highlight: string | null;
   finding: Finding;
   height?: number;
   compact?: boolean;
+  /** Draw once per page load when seen: other cohorts, then the highlighted one, then its band and annotation. */
+  reveal?: string;
 }) {
   const { t, locale } = useI18n();
   const hl = cohorts.find((c) => c.cohort === highlight);
+  const box = useRef<HTMLDivElement>(null);
+  const reduce = useReducedMotion();
+  const inView = useInView(box, { once: true, amount: 0.4 });
+  const [finished, setFinished] = useState(false);
+  const drawing = !!reveal && !!hl && !reduce && !finished && !played.has(reveal);
+  const finish = () => {
+    if (reveal) played.add(reveal);
+    setFinished(true);
+  };
+  useEffect(() => {
+    if (!drawing || !inView) return;
+    // Safety net: the annotation must show even if Recharts never reports the end of the draw.
+    const id = setTimeout(finish, 1600);
+    return () => clearTimeout(id);
+  });
+  const showLines = !drawing || inView;
   const rows = survivalRows(cohorts, hl);
   const lastMonth = rows.length - 1;
   const hlEnd = hl ? hl.curve[Math.min(hl.curve.length - 1, lastMonth)] : undefined;
@@ -70,7 +94,7 @@ export function SurvivalChart({
       : undefined;
   const ticks = Array.from({ length: Math.floor(lastMonth / 3) + 1 }, (_, i) => i * 3);
   return (
-    <div style={{ height }} className="w-full">
+    <div ref={box} style={{ height }} className="w-full" data-km-phase={reveal ? (drawing ? "draw" : "done") : undefined}>
       <ComposedChart
         responsive
         style={{ width: "100%", height: "100%" }}
@@ -101,25 +125,28 @@ export function SurvivalChart({
         <ReferenceLine y={0.5} stroke="var(--line)" strokeWidth={1}>
           {!compact && <Label value={t("surv.median")} position="insideTopLeft" fill="var(--ink-3)" fontSize={11} />}
         </ReferenceLine>
-        {cohorts
-          .filter((c) => c.cohort !== highlight)
-          .map((c) => (
-            <Line
-              key={c.cohort}
-              dataKey={c.cohort}
-              type="stepAfter"
-              stroke="var(--muted-series)"
-              strokeWidth={1.25}
-              dot={false}
-              activeDot={false}
-              isAnimationActive={false}
-              connectNulls={false}
-            />
-          ))}
+        {showLines &&
+          cohorts
+            .filter((c) => c.cohort !== highlight)
+            .map((c) => (
+              <Line
+                key={c.cohort}
+                dataKey={c.cohort}
+                type="stepAfter"
+                stroke="var(--muted-series)"
+                strokeWidth={1.25}
+                dot={false}
+                activeDot={false}
+                isAnimationActive={drawing}
+                animationDuration={400}
+                animationEasing={EASE_OUT}
+                connectNulls={false}
+              />
+            ))}
         {hl && (
           <Area dataKey="band" type="stepAfter" stroke="none" fill="var(--brand)" fillOpacity={0.14} isAnimationActive={false} activeDot={false} />
         )}
-        {hl && (
+        {hl && showLines && (
           <Line
             dataKey={hl.cohort}
             type="stepAfter"
@@ -127,12 +154,17 @@ export function SurvivalChart({
             strokeWidth={2.75}
             dot={false}
             activeDot={{ r: 5, fill: "var(--brand)", stroke: "var(--surface)", strokeWidth: 2 }}
-            isAnimationActive={false}
+            isAnimationActive={drawing}
+            animationBegin={400}
+            animationDuration={400}
+            animationEasing={EASE_OUT}
+            onAnimationEnd={drawing ? finish : undefined}
           />
         )}
         {finding.type === "age_spike" && finding.month !== null && (
-          <ReferenceLine x={finding.month} stroke="var(--risk)" strokeWidth={1.5}>
+          <ReferenceLine x={finding.month} stroke="var(--risk)" strokeWidth={1.5} className="km-annotation">
             <Label
+              className="km-annotation"
               value={t("surv.annotation", { pct: pct(finding.hazard, locale), month: finding.month })}
               position="insideTopRight"
               fill="var(--ink)"
@@ -147,6 +179,7 @@ export function SurvivalChart({
         {spikePoint && finding.month !== null && (
           <ReferenceDot x={finding.month} y={spikePoint.survival} r={6} fill="var(--risk)" stroke="var(--surface)" strokeWidth={2}>
             <Label
+              className="km-annotation"
               value={t("surv.annotation", { pct: pct(finding.hazard, locale), month: finding.month })}
               position="right"
               offset={10}
@@ -161,7 +194,7 @@ export function SurvivalChart({
         )}
         {hl && hlEnd && !compact && (
           <ReferenceDot x={hlEnd.month} y={hlEnd.survival} r={0}>
-            <Label value={monthLabel(hl.cohort, locale)} position="right" offset={8} fill="var(--ink)" fontSize={12} fontWeight={700} stroke="var(--surface)" strokeWidth={4} style={{ paintOrder: "stroke" }} />
+            <Label className="km-annotation" value={monthLabel(hl.cohort, locale)} position="right" offset={8} fill="var(--ink)" fontSize={12} fontWeight={700} stroke="var(--surface)" strokeWidth={4} style={{ paintOrder: "stroke" }} />
           </ReferenceDot>
         )}
         {!compact && <Tooltip content={<SurvivalTooltip cohort={hl} locale={locale} t={t} />} cursor={{ stroke: "var(--ink-3)", strokeWidth: 1 }} />}
