@@ -1,0 +1,16 @@
+{
+  "name": "dirty_data",
+  "description": "Messy rows are reported one by one with line numbers; valid rows are still analysed.",
+  "source": {
+    "kind": "csv",
+    "csv": "customer_id,join_date,churn_date,monthly_value,segment\nD1,2026-01-05,,99000,A\nD2,15/01/2026,,99000,A\nD3,2026-02-10,2026-01-01,99000,B\nD4,2026-02-11,,abc,B\nD1,2026-03-01,,99000,A\nD6,2026-03-02,,-5000,A\n,2026-03-03,,99000,A\nD8,2026-03-04,2026-05-04,Rp 149.000,A\nD9,2026-01-20,2026-03-20,99000,B\n"
+  },
+  "checks": [
+    {"path": "validate.rows_invalid", "op": "==", "value": 6},
+    {"path": "validate.rows_valid", "op": "==", "value": 3},
+    {"path": "validate.issues[row=3].code", "op": "==", "value": "INVALID_DATE"},
+    {"path": "validate.issues[row=6].code", "op": "==", "value": "DUPLICATE_ID"},
+    {"path": "survival.dataset.rows_invalid", "op": "==", "value": 6},
+    {"path": "survival.warnings[code=INVALID_ROWS_SKIPPED].params.count", "op": "contains", "value": 6}
+  ]
+}

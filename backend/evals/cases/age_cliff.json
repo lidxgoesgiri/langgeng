@@ -1,0 +1,9 @@
+{
+  "name": "age_cliff",
+  "description": "When every cohort drops at the same age, the finding is the age, not a cohort.",
+  "source": {"kind": "demo", "dataset_id": "komunitas"},
+  "checks": [
+    {"path": "survival.finding.type", "op": "==", "value": "age_spike"},
+    {"path": "survival.finding.month", "op": "==", "value": 2}
+  ]
+}

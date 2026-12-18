@@ -1,0 +1,49 @@
+from fastapi import APIRouter, Request
+from pydantic import Field
+
+from app.forecast.engine import build_basis, hazard_table, require_history
+from app.ingest.service import resolve
+from app.normalize.dates import add_months, month_key, month_start
+from app.platform import ratelimit
+from app.platform.api import AnalysisRequest, ScenarioParams
+from app.platform.apperr import INSUFFICIENT_HISTORY, AppError
+from app.platform.signing import signed
+from app.simulate.engine import simulate
+
+router = APIRouter(prefix="/v1/analysis", tags=["analysis"])
+
+
+class SimulateRequest(AnalysisRequest):
+    params: ScenarioParams = Field(default_factory=ScenarioParams)
+    new_customers_per_month: float | None = Field(default=None, ge=0, le=100_000)
+
+
+def run_scenario(ds, params: ScenarioParams, new_per_month: float | None = None) -> dict:
+    require_history(ds.customers, ds.analysis_date)
+    if hazard_table(ds.customers, ds.analysis_date).max_age < 1:
+        raise AppError(INSUFFICIENT_HISTORY, "Too few customers to estimate monthly churn.")
+    basis = build_basis(ds.customers, ds.analysis_date, new_per_month)
+    result = simulate(
+        basis,
+        params.churn_change_pct,
+        params.price_change_pct,
+        params.cost_per_customer,
+        params.duration_months,
+        params.horizon_months,
+    )
+    start = month_start(ds.analysis_date)
+    for row in result["months"]:
+        row["label"] = month_key(add_months(start, row["month"] - 1))
+    return {"params": params.model_dump(), **result}
+
+
+@router.post("/simulate")
+def simulate_route(body: SimulateRequest, request: Request) -> dict:
+    """What-if: change churn, price, intervention cost and duration; returns ROI and break-even."""
+    ratelimit.enforce(ratelimit.ANALYSIS, request)
+    ds = resolve(body)
+    request.state.rows = ds.rows_total
+    result = run_scenario(ds, body.params, body.new_customers_per_month)
+    return signed(
+        {"analysis_date": ds.analysis_date.isoformat(), "dataset": ds.describe(), **result}
+    )

@@ -1,0 +1,12 @@
+{
+  "name": "leaking_cohort",
+  "description": "A promo cohort whose introductory price ends after 3 months must be the headline finding.",
+  "source": {"kind": "demo", "dataset_id": "umkm"},
+  "checks": [
+    {"path": "survival.finding.type", "op": "==", "value": "cohort_spike"},
+    {"path": "survival.finding.cohort", "op": "==", "value": "2026-03"},
+    {"path": "survival.finding.month", "op": "==", "value": 3},
+    {"path": "survival.finding.ratio", "op": ">=", "value": 4},
+    {"path": "forecast.interval_kind", "op": "==", "value": "prediction"}
+  ]
+}

@@ -1,0 +1,65 @@
+{
+ "engine_version": "langgeng-engine-1.0",
+ "summary": {
+  "cases": 6,
+  "passed": 6
+ },
+ "forecast_backtest": {
+  "umkm": {
+   "mape": 0.058787,
+   "coverage_80": 0.722222,
+   "coverage_95": 0.888889,
+   "verdict": "fair",
+   "calibration": "calibrated",
+   "points": 18
+  },
+  "komunitas": {
+   "mape": 0.05295,
+   "coverage_80": 0.388889,
+   "coverage_95": 0.555556,
+   "verdict": "fair",
+   "calibration": "overconfident",
+   "points": 18
+  },
+  "saas": {
+   "mape": 0.007766,
+   "coverage_80": 1,
+   "coverage_95": 1,
+   "verdict": "good",
+   "calibration": "conservative",
+   "points": 18
+  }
+ },
+ "cases": [
+  {
+   "name": "age_cliff",
+   "description": "When every cohort drops at the same age, the finding is the age, not a cohort.",
+   "passed": true
+  },
+  {
+   "name": "dirty_data",
+   "description": "Messy rows are reported one by one with line numbers; valid rows are still analysed.",
+   "passed": true
+  },
+  {
+   "name": "healthy_umkm",
+   "description": "A healthy small business with steady churn must not produce an alarm, and its forecast must backtest well.",
+   "passed": true
+  },
+  {
+   "name": "leaking_cohort",
+   "description": "A promo cohort whose introductory price ends after 3 months must be the headline finding.",
+   "passed": true
+  },
+  {
+   "name": "small_cohort_warning",
+   "description": "A cohort under 30 customers is flagged next to its numbers.",
+   "passed": true
+  },
+  {
+   "name": "too_little_history",
+   "description": "Two months of data must refuse a forecast with a clear reason instead of guessing.",
+   "passed": true
+  }
+ ]
+}

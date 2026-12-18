@@ -1,0 +1,297 @@
+"""Markdown report built only from engine output, signed so edits can be detected."""
+
+from app.audit.backtest import METHOD as BACKTEST_METHOD
+from app.platform.config import ENGINE_VERSION
+from app.platform.explain import _money, _num, _pct, month_label
+from app.platform.signing import sign_text, verify_text
+from app.survival.service import METHOD as SURVIVAL_METHOD
+
+SEPARATOR = "\n---\n"
+SIGNATURE_LABEL = "Signature"
+
+L = {
+    "id": {
+        "title": "Laporan Retensi Langgeng",
+        "dataset": "Dataset",
+        "synthetic": "data sintetis",
+        "uploaded": "CSV unggahan pengguna",
+        "date": "Tanggal analisis",
+        "rows": "Baris dipakai",
+        "skipped": "dilewati",
+        "filter": "Filter segmen",
+        "engine": "Mesin",
+        "finding": "Temuan utama",
+        "kpi": "Ringkasan KPI",
+        "metric": "Metrik",
+        "value": "Nilai",
+        "compare": "Pembanding",
+        "active": "Pelanggan aktif",
+        "month_ago": "sebulan lalu",
+        "churn": "Churn bulanan",
+        "median": "Median lifetime",
+        "months": "bulan",
+        "not_reached": "belum tercapai",
+        "mrr": "MRR",
+        "at_risk": "MRR berisiko bulan depan",
+        "lost_last": "hilang bulan lalu",
+        "cohorts": "Retensi per cohort",
+        "cohort": "Cohort",
+        "customers": "Pelanggan",
+        "survive": "Bertahan bln",
+        "forecast": "Forecast (interval prediksi)",
+        "month": "Bulan",
+        "expected": "Ekspektasi aktif",
+        "no_forecast": "Forecast tidak dibuat",
+        "scenario": "Skenario what-if",
+        "params": "Parameter",
+        "churn_change": "perubahan churn",
+        "price_change": "perubahan harga",
+        "cost": "biaya per pelanggan per bulan",
+        "duration": "durasi",
+        "saved": "Pelanggan terselamatkan",
+        "delta_mrr": "Selisih MRR",
+        "net": "Net kumulatif",
+        "roi": "ROI kumulatif",
+        "break_even": "Bulan impas",
+        "never": "tidak tercapai dalam horizon",
+        "no_cost": "tanpa biaya",
+        "backtest": "Backtest forecast",
+        "points": "titik uji",
+        "coverage": "cakupan interval 80%",
+        "coverage95": "cakupan interval 95%",
+        "verdict": {"good": "baik", "fair": "cukup", "poor": "buruk"},
+        "calibration": {
+            "calibrated": "terkalibrasi",
+            "overconfident": "terlalu yakin (interval terlalu sempit)",
+            "conservative": "konservatif (interval lebar)",
+        },
+        "no_backtest": "Backtest tidak dapat dijalankan",
+        "warnings": "Peringatan",
+        "method": "Metode",
+        "assumptions": "Asumsi skenario",
+        "verify": "Verifikasi: kirim isi file ini ke POST /v1/report/verify.",
+    },
+    "en": {
+        "title": "Langgeng Retention Report",
+        "dataset": "Dataset",
+        "synthetic": "synthetic data",
+        "uploaded": "user-uploaded CSV",
+        "date": "Analysis date",
+        "rows": "Rows used",
+        "skipped": "skipped",
+        "filter": "Segment filter",
+        "engine": "Engine",
+        "finding": "Key finding",
+        "kpi": "KPI summary",
+        "metric": "Metric",
+        "value": "Value",
+        "compare": "Comparison",
+        "active": "Active customers",
+        "month_ago": "a month ago",
+        "churn": "Monthly churn",
+        "median": "Median lifetime",
+        "months": "months",
+        "not_reached": "not reached yet",
+        "mrr": "MRR",
+        "at_risk": "MRR at risk next month",
+        "lost_last": "lost last month",
+        "cohorts": "Retention by cohort",
+        "cohort": "Cohort",
+        "customers": "Customers",
+        "survive": "Surviving mo.",
+        "forecast": "Forecast (prediction intervals)",
+        "month": "Month",
+        "expected": "Expected active",
+        "no_forecast": "No forecast produced",
+        "scenario": "What-if scenario",
+        "params": "Parameters",
+        "churn_change": "churn change",
+        "price_change": "price change",
+        "cost": "cost per customer per month",
+        "duration": "duration",
+        "saved": "Customers saved",
+        "delta_mrr": "MRR difference",
+        "net": "Cumulative net",
+        "roi": "Cumulative ROI",
+        "break_even": "Break-even month",
+        "never": "not reached within the horizon",
+        "no_cost": "no cost",
+        "backtest": "Forecast backtest",
+        "points": "test points",
+        "coverage": "80% interval coverage",
+        "coverage95": "95% interval coverage",
+        "verdict": {"good": "good", "fair": "fair", "poor": "poor"},
+        "calibration": {
+            "calibrated": "calibrated",
+            "overconfident": "overconfident (intervals too narrow)",
+            "conservative": "conservative (wide intervals)",
+        },
+        "no_backtest": "Backtest could not run",
+        "warnings": "Warnings",
+        "method": "Method",
+        "assumptions": "Scenario assumptions",
+        "verify": "Verify: send this file's content to POST /v1/report/verify.",
+    },
+}
+
+
+def _survival_at(curve: list[dict], month: int) -> str | None:
+    return next((p["survival"] for p in curve if p["month"] == month), None)
+
+
+def build_report(
+    meta: dict,
+    survival: dict,
+    explanation: dict,
+    forecast: dict | None,
+    forecast_error: str | None,
+    backtest: dict | None,
+    backtest_error: str | None,
+    scenario: dict | None,
+    locale: str,
+) -> str:
+    t = L[locale]
+    ds = survival["dataset"]
+    k = survival["kpis"]
+    lines = [f"# {t['title']} — {meta['name']}", ""]
+    origin = t["synthetic"] if ds["synthetic"] else t["uploaded"]
+    lines += [
+        f"- {t['dataset']}: {meta['name']} ({origin})",
+        f"- {t['date']}: {survival['analysis_date']}",
+        f"- {t['rows']}: {_num(ds['rows_valid'], locale)} ({_num(ds['rows_invalid'], locale)} {t['skipped']})",
+    ]
+    if ds["segment_filter"]:
+        lines.append(f"- {t['filter']}: {', '.join(ds['segment_filter'])}")
+    lines += [f"- {t['engine']}: {ENGINE_VERSION}", ""]
+
+    lines += [
+        f"## {t['finding']}",
+        "",
+        f"**{explanation['headline']}**",
+        "",
+        explanation["summary"],
+        "",
+    ]
+    lines += [f"- {b}" for b in explanation["bullets"]] + [""]
+
+    median = (
+        f"{k['median_lifetime_months']} {t['months']}"
+        if k["median_lifetime_months"] is not None
+        else t["not_reached"]
+    )
+    lines += [
+        f"## {t['kpi']}",
+        "",
+        f"| {t['metric']} | {t['value']} | {t['compare']} |",
+        "|---|---:|---:|",
+        f"| {t['active']} | {_num(k['active_customers'], locale)} | {_num(k['active_customers_prev'], locale)} ({t['month_ago']}) |",
+        f"| {t['churn']} ({month_label(k['period'], locale)}) | {_pct(k['monthly_churn_rate'], locale)} | {_pct(k['monthly_churn_rate_prev'], locale)} ({month_label(k['prev_period'], locale)}) |",
+        f"| {t['median']} | {median} | — |",
+        f"| {t['mrr']} | {_money(k['mrr'], locale)} | — |",
+        f"| {t['at_risk']} | {_money(k['mrr_at_risk'], locale)} | {_money(k['mrr_lost_last_month'], locale)} ({t['lost_last']}) |",
+        "",
+    ]
+
+    lines += [
+        f"## {t['cohorts']}",
+        "",
+        f"| {t['cohort']} | {t['customers']} | {t['survive']} 3 | {t['survive']} 6 | {t['survive']} 12 | {t['median']} |",
+        "|---|---:|---:|---:|---:|---:|",
+    ]
+    for c in survival["cohorts"]:
+        cells = [_survival_at(c["curve"], m) for m in (3, 6, 12)]
+        lines.append(
+            f"| {month_label(c['cohort'], locale)} | {_num(c['customers'], locale)} | "
+            + " | ".join(_pct(v, locale) if v is not None else "—" for v in cells)
+            + f" | {c['median_lifetime_months'] if c['median_lifetime_months'] is not None else '—'} |"
+        )
+    lines.append("")
+
+    lines += [f"## {t['forecast']}", ""]
+    if forecast:
+        lines += [
+            f"| {t['month']} | {t['expected']} | 80% | 95% | {t['mrr']} |",
+            "|---|---:|---:|---:|---:|",
+        ]
+        for p in forecast["forecast"]:
+            a = p["active"]
+            lines.append(
+                f"| {month_label(p['month'], locale)} | {_num(a['expected'], locale)} | "
+                f"{_num(a['p10'], locale)}–{_num(a['p90'], locale)} | {_num(a['p2_5'], locale)}–{_num(a['p97_5'], locale)} | "
+                f"{_money(p['mrr']['expected'], locale)} |"
+            )
+        lines.append("")
+    else:
+        lines += [f"{t['no_forecast']}: {forecast_error}", ""]
+
+    if scenario:
+        p = scenario["params"]
+        s = scenario["summary"]
+        be = s["break_even_month"]
+        break_even = (
+            str(be) if be is not None else (t["no_cost"] if s["total_cost"] == 0 else t["never"])
+        )
+        lines += [
+            f"## {t['scenario']}",
+            "",
+            f"{t['params']}: {t['churn_change']} {_num(p['churn_change_pct'], locale, 0)}%, "
+            f"{t['price_change']} {_num(p['price_change_pct'], locale, 0)}%, "
+            f"{t['cost']} {_money(p['cost_per_customer'], locale)}, "
+            f"{t['duration']} {p['duration_months']} {t['months']}.",
+            "",
+            f"| {t['month']} | {t['saved']} | {t['delta_mrr']} | {t['net']} | {t['roi']} |",
+            "|---|---:|---:|---:|---:|",
+        ]
+        for row in scenario["months"]:
+            roi = _pct(row["roi_cumulative"], locale) if row["roi_cumulative"] is not None else "—"
+            lines.append(
+                f"| {month_label(row['label'], locale)} | {_num(row['customers_saved'], locale, 1)} | "
+                f"{_money(row['delta_mrr'], locale)} | {_money(row['net_cumulative'], locale)} | {roi} |"
+            )
+        lines += ["", f"- {t['break_even']}: {break_even}", ""]
+
+    lines += [f"## {t['backtest']}", ""]
+    if backtest:
+        lines += [
+            f"- MAPE: {_pct(backtest['mape'], locale)} ({t['verdict'][backtest['verdict']]}), "
+            f"{backtest['points']} {t['points']}",
+            f"- {t['coverage']}: {_pct(backtest['coverage_80'], locale)} ({t['calibration'][backtest['calibration']]})",
+            f"- {t['coverage95']}: {_pct(backtest['coverage_95'], locale)}",
+            "",
+        ]
+    else:
+        lines += [f"{t['no_backtest']}: {backtest_error}", ""]
+
+    warnings = [w["message"] for w in survival["warnings"]]
+    if forecast:
+        warnings += forecast["warnings"]
+    if backtest:
+        warnings += backtest["warnings"]
+    if warnings:
+        lines += [f"## {t['warnings']}", ""] + [f"- {w}" for w in warnings] + [""]
+
+    lines += [
+        f"## {t['method']}",
+        "",
+        f"- {SURVIVAL_METHOD}",
+        f"- {survival['finding']['test']}.",
+    ]
+    if forecast:
+        lines.append(f"- {forecast['method']}")
+    lines.append(f"- {BACKTEST_METHOD.format(draws=200, h=3)}")
+    if scenario:
+        lines += ["", f"### {t['assumptions']}", ""] + [f"- {a}" for a in scenario["assumptions"]]
+    lines += ["", f"_{t['verify']}_"]
+    body = "\n".join(lines).rstrip() + "\n"
+    return body + SEPARATOR + f"{SIGNATURE_LABEL}: {sign_text(body)}\n"
+
+
+def verify_report(text: str) -> bool:
+    text = text.replace("\r\n", "\n")
+    idx = text.rfind(SEPARATOR)
+    if idx < 0:
+        return False
+    body, tail = text[:idx], text[idx + len(SEPARATOR) :].strip()
+    if not tail.startswith(f"{SIGNATURE_LABEL}: "):
+        return False
+    return verify_text(body, tail.split(": ", 1)[1].strip())

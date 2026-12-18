@@ -1,0 +1,262 @@
+{
+ "engine_version": "langgeng-engine-1.0",
+ "summary": {
+  "cases": 6,
+  "passed": 6
+ },
+ "cases": [
+  {
+   "name": "age_cliff",
+   "description": "When every cohort drops at the same age, the finding is the age, not a cohort.",
+   "passed": true,
+   "checks": [
+    {
+     "path": "survival.finding.type",
+     "op": "==",
+     "value": "age_spike",
+     "actual": "age_spike",
+     "passed": true
+    },
+    {
+     "path": "survival.finding.month",
+     "op": "==",
+     "value": 2,
+     "actual": 2,
+     "passed": true
+    }
+   ]
+  },
+  {
+   "name": "dirty_data",
+   "description": "Messy rows are reported one by one with line numbers; valid rows are still analysed.",
+   "passed": true,
+   "checks": [
+    {
+     "path": "validate.rows_invalid",
+     "op": "==",
+     "value": 6,
+     "actual": 6,
+     "passed": true
+    },
+    {
+     "path": "validate.rows_valid",
+     "op": "==",
+     "value": 3,
+     "actual": 3,
+     "passed": true
+    },
+    {
+     "path": "validate.issues[row=3].code",
+     "op": "==",
+     "value": "INVALID_DATE",
+     "actual": "INVALID_DATE",
+     "passed": true
+    },
+    {
+     "path": "validate.issues[row=6].code",
+     "op": "==",
+     "value": "DUPLICATE_ID",
+     "actual": "DUPLICATE_ID",
+     "passed": true
+    },
+    {
+     "path": "survival.dataset.rows_invalid",
+     "op": "==",
+     "value": 6,
+     "actual": 6,
+     "passed": true
+    },
+    {
+     "path": "survival.warnings[code=INVALID_ROWS_SKIPPED].params.count",
+     "op": "contains",
+     "value": 6,
+     "actual": 6,
+     "passed": true
+    }
+   ]
+  },
+  {
+   "name": "healthy_umkm",
+   "description": "A healthy small business with steady churn must not produce an alarm, and its forecast must backtest well.",
+   "passed": true,
+   "checks": [
+    {
+     "path": "survival.finding.type",
+     "op": "==",
+     "value": "stable",
+     "actual": "stable",
+     "passed": true
+    },
+    {
+     "path": "backtest.verdict",
+     "op": "in",
+     "value": [
+      "good",
+      "fair"
+     ],
+     "actual": "good",
+     "passed": true
+    }
+   ]
+  },
+  {
+   "name": "leaking_cohort",
+   "description": "A promo cohort whose introductory price ends after 3 months must be the headline finding.",
+   "passed": true,
+   "checks": [
+    {
+     "path": "survival.finding.type",
+     "op": "==",
+     "value": "cohort_spike",
+     "actual": "cohort_spike",
+     "passed": true
+    },
+    {
+     "path": "survival.finding.cohort",
+     "op": "==",
+     "value": "2026-03",
+     "actual": "2026-03",
+     "passed": true
+    },
+    {
+     "path": "survival.finding.month",
+     "op": "==",
+     "value": 3,
+     "actual": 3,
+     "passed": true
+    },
+    {
+     "path": "survival.finding.ratio",
+     "op": ">=",
+     "value": 4,
+     "actual": 8.91,
+     "passed": true
+    },
+    {
+     "path": "forecast.interval_kind",
+     "op": "==",
+     "value": "prediction",
+     "actual": "prediction",
+     "passed": true
+    }
+   ]
+  },
+  {
+   "name": "small_cohort_warning",
+   "description": "A cohort under 30 customers is flagged next to its numbers.",
+   "passed": true,
+   "checks": [
+    {
+     "path": "survival.warnings[code=SMALL_COHORT].params.cohort",
+     "op": "contains",
+     "value": "2026-11",
+     "actual": "2026-11",
+     "passed": true
+    }
+   ]
+  },
+  {
+   "name": "too_little_history",
+   "description": "Two months of data must refuse a forecast with a clear reason instead of guessing.",
+   "passed": true,
+   "checks": [
+    {
+     "path": "forecast.error.code",
+     "op": "==",
+     "value": "INSUFFICIENT_HISTORY",
+     "actual": "INSUFFICIENT_HISTORY",
+     "passed": true
+    },
+    {
+     "path": "survival.cohorts",
+     "op": "len>=",
+     "value": 2,
+     "actual": [
+      {
+       "cohort": "2026-10",
+       "customers": 3,
+       "small": true,
+       "median_lifetime_months": null,
+       "median_note": "Survival stays above 50% for all 1 observed months.",
+       "curve": [
+        {
+         "month": 0,
+         "at_risk": 3,
+         "churned": 0,
+         "censored": 0,
+         "survival": 1.0,
+         "ci_low": 1.0,
+         "ci_high": 1.0,
+         "hazard": 0.0
+        },
+        {
+         "month": 1,
+         "at_risk": 3,
+         "churned": 1,
+         "censored": 2,
+         "survival": 0.666667,
+         "ci_low": 0.054073,
+         "ci_high": 0.945206,
+         "hazard": 0.333333
+        }
+       ],
+       "hazard": [
+        0.0,
+        0.333333
+       ]
+      },
+      {
+       "cohort": "2026-11",
+       "customers": 3,
+       "small": true,
+       "median_lifetime_months": null,
+       "median_note": "Survival stays above 50% for all 0 observed months.",
+       "curve": [
+        {
+         "month": 0,
+         "at_risk": 3,
+         "churned": 0,
+         "censored": 3,
+         "survival": 1.0,
+         "ci_low": 1.0,
+         "ci_high": 1.0,
+         "hazard": 0.0
+        }
+       ],
+       "hazard": [
+        0.0
+       ]
+      }
+     ],
+     "passed": true
+    }
+   ]
+  }
+ ],
+ "forecast_backtest": {
+  "umkm": {
+   "mape": 0.058787,
+   "coverage_80": 0.722222,
+   "coverage_95": 0.888889,
+   "verdict": "fair",
+   "calibration": "calibrated",
+   "points": 18
+  },
+  "komunitas": {
+   "mape": 0.05295,
+   "coverage_80": 0.388889,
+   "coverage_95": 0.555556,
+   "verdict": "fair",
+   "calibration": "overconfident",
+   "points": 18
+  },
+  "saas": {
+   "mape": 0.007766,
+   "coverage_80": 1.0,
+   "coverage_95": 1.0,
+   "verdict": "good",
+   "calibration": "conservative",
+   "points": 18
+  }
+ }
+}
