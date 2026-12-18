@@ -109,8 +109,12 @@ export function LabProvider({ children }: { children: ReactNode }) {
     setSource(next);
     setSegmentsState([]);
     setHighlight(null);
-    setData(null);
-    setBundle(null);
+    // A demo keeps the previous analysis on screen while the next one loads, so numbers and curves
+    // move from old to new. A CSV starts blank: if its analysis fails, no demo number may remain.
+    if (next.kind === "csv") {
+      setData(null);
+      setBundle(null);
+    }
   }, []);
 
   // Load the analysis whenever the dataset or the segment filter changes.

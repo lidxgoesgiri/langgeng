@@ -55,6 +55,18 @@ test("messy CSV: rows reported with line numbers, valid rows analysed", async ({
   await expect(page.getByText("Forecast hidden")).toBeVisible();
 });
 
+test("KPI numbers land exactly on the engine values, in the active language", async ({ page }) => {
+  await page.goto("/lab?dataset=umkm");
+  const active = page.getByTestId("kpi-active");
+  await active.scrollIntoViewIfNeeded(); // the count-up starts once the strip is on screen
+  await expect(active).toHaveText("1,238");
+  await page.getByRole("radio", { name: "Weekend Code Club" }).click();
+  await expect(active).toHaveText("541");
+  await page.getByRole("radio", { name: "Kopi Pagi" }).click();
+  await page.getByRole("button", { name: "Bahasa Indonesia" }).click();
+  await expect(active).toHaveText("1.238");
+});
+
 test("language toggle switches the lab to Indonesian", async ({ page }) => {
   await page.goto("/lab?dataset=komunitas");
   await expect(page.getByRole("region", { name: "Most important finding" })).toContainText("month 2");

@@ -1,10 +1,11 @@
 "use client";
 
 import { RotateCcw } from "lucide-react";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, type ReactNode } from "react";
 
 import { LegendItem } from "@/components/results/chart-card";
 import { ScenarioChart } from "@/components/results/scenario-chart";
+import { AnimatedNumber } from "@/components/ui/animated-number";
 import { Button } from "@/components/ui/button";
 import { RangeField } from "@/components/ui/range-field";
 import type { Forecast } from "@/lib/api/types";
@@ -13,6 +14,9 @@ import { moneyShort, num, pct, signed } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { DEFAULT_SCENARIO, useLab } from "@/lib/store";
 import { cn } from "@/lib/utils";
+
+// Results glide to each new value; the next slider step cuts the glide short and continues from there.
+const RESULT_TWEEN = 0.18;
 
 /** Brand tint behind a result that just changed (opacity only); skipped under reduced motion. */
 function useFlash(value: string) {
@@ -27,7 +31,7 @@ function useFlash(value: string) {
   return ref;
 }
 
-function Stat({ label, value, note, tone, testId }: { label: string; value: string; note?: string; tone?: "good" | "bad"; testId?: string }) {
+function Stat({ label, value, note, tone, testId, children }: { label: string; value: string; note?: string; tone?: "good" | "bad"; testId?: string; children?: ReactNode }) {
   const ref = useFlash(value);
   return (
     <div
@@ -35,7 +39,7 @@ function Stat({ label, value, note, tone, testId }: { label: string; value: stri
       className="relative isolate grid content-start gap-0.5 rounded-xl border border-line bg-surface px-3 py-2.5 before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-[inherit] before:bg-brand-soft before:opacity-0"
     >
       <p className="text-xs font-semibold text-ink-2">{label}</p>
-      <p data-testid={testId} className={cn("num text-xl font-bold tracking-tight", tone === "good" && "text-brand", tone === "bad" && "text-risk")}>{value}</p>
+      <p data-testid={testId} className={cn("num text-xl font-bold tracking-tight", tone === "good" && "text-brand", tone === "bad" && "text-risk")}>{children || value}</p>
       {note && <p className="num text-xs text-ink-3">{note}</p>}
     </div>
   );
@@ -125,19 +129,29 @@ export function Simulator({ forecast }: { forecast: Forecast | null }) {
         />
       </div>
       <div className="grid grid-cols-2 gap-2" aria-live="polite">
-        <Stat testId="sim-saved" label={t("sim.saved")} value={signed(saved, locale)} note={t("sim.savedNote")} tone={saved > 0.5 ? "good" : saved < -0.5 ? "bad" : undefined} />
+        <Stat testId="sim-saved" label={t("sim.saved")} value={signed(saved, locale)} note={t("sim.savedNote")} tone={saved > 0.5 ? "good" : saved < -0.5 ? "bad" : undefined}>
+          <AnimatedNumber value={saved} format={(v) => signed(v, locale)} duration={RESULT_TWEEN} />
+        </Stat>
         <Stat
           label={t("sim.mrr")}
           value={moneyShort(end.mrr_scenario, locale)}
           note={t("sim.vsBaseline", { delta: `${end.delta_mrr >= 0 ? "+" : "−"}${moneyShort(Math.abs(end.delta_mrr), locale)}` })}
-        />
+        >
+          <AnimatedNumber value={end.mrr_scenario} format={(v) => moneyShort(v, locale)} duration={RESULT_TWEEN} />
+        </Stat>
         <Stat
           label={t("sim.roi")}
           value={s.roi === null ? t("sim.roiNone") : pct(s.roi, locale, 0)}
           tone={s.roi === null ? undefined : s.roi >= 0 ? "good" : "bad"}
           note={t("sim.net", { net: `${s.net_gain >= 0 ? "" : "−"}${moneyShort(Math.abs(s.net_gain), locale)}` })}
-        />
-        <Stat label={t("sim.breakEven")} value={breakEven} />
+        >
+          {s.roi !== null && <AnimatedNumber value={s.roi} format={(v) => pct(v, locale, 0)} duration={RESULT_TWEEN} />}
+        </Stat>
+        <Stat label={t("sim.breakEven")} value={breakEven}>
+          {s.break_even_month !== null && (
+            <AnimatedNumber value={s.break_even_month} format={(v) => t("sim.breakEvenMonth", { m: Math.round(v) })} duration={RESULT_TWEEN} />
+          )}
+        </Stat>
       </div>
       <div className="grid gap-2">
         <div className="flex flex-wrap gap-x-4 gap-y-1">

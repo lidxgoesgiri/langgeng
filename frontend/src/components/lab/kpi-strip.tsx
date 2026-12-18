@@ -1,7 +1,10 @@
 "use client";
 
 import { ArrowDownRight, ArrowUpRight, Info, Minus } from "lucide-react";
+import { useInView } from "motion/react";
+import { useEffect, useRef, useState } from "react";
 
+import { AnimatedNumber } from "@/components/ui/animated-number";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { Forecast, Kpis, Locale } from "@/lib/api/types";
 import { dateLabel, monthLabel, moneyShort, num, pct, pp, signed } from "@/lib/format";
@@ -23,7 +26,7 @@ function Sparkline({ values, label }: { values: number[]; label: string }) {
   );
 }
 
-function KpiCard({ label, help, value, period, trend, compare, accent, children }: { label: string; help: string; value: string; period: string; trend?: Trend; compare?: string; accent?: boolean; children?: React.ReactNode }) {
+function KpiCard({ label, help, value, period, trend, compare, accent, children }: { label: string; help: string; value: React.ReactNode; period: string; trend?: Trend; compare?: string; accent?: boolean; children?: React.ReactNode }) {
   const { t } = useI18n();
   const Icon = trend?.direction === "up" ? ArrowUpRight : trend?.direction === "down" ? ArrowDownRight : Minus;
   return (
@@ -59,18 +62,30 @@ function change(now: number, before: number, l: Locale): string {
   return `${signed(delta, l)} (${pct(rel, l)})`;
 }
 
+// KPI values count up from zero only the first time the strip is seen in a page load.
+let countedUp = false;
+
 export function KpiStrip({ kpis, forecast, analysisDate }: { kpis: Kpis; forecast: Forecast | null; analysisDate: string }) {
   const { t, locale } = useI18n();
+  const strip = useRef<HTMLDivElement>(null);
+  const seen = useInView(strip, { once: true });
+  const [fromZero] = useState(() => !countedUp);
+  useEffect(() => {
+    if (seen) countedUp = true;
+  }, [seen]);
+  const count = (value: number, format: (v: number) => string, testId?: string) => (
+    <AnimatedNumber value={value} format={format} duration={0.4} from={fromZero ? 0 : value} run={seen} testId={testId} />
+  );
   const activeDelta = kpis.active_customers - kpis.active_customers_prev;
   const churnDelta =
     kpis.monthly_churn_rate !== null && kpis.monthly_churn_rate_prev !== null ? kpis.monthly_churn_rate - kpis.monthly_churn_rate_prev : null;
   const riskDelta = kpis.mrr_at_risk - kpis.mrr_lost_last_month;
   return (
-    <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">
+    <div ref={strip} className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">
       <KpiCard
         label={t("kpi.active")}
         help={t("kpi.activeHelp")}
-        value={num(kpis.active_customers, locale)}
+        value={count(kpis.active_customers, (v) => num(v, locale), "kpi-active")}
         period={t("kpi.now", { date: dateLabel(analysisDate, locale) })}
         trend={{ text: change(kpis.active_customers, kpis.active_customers_prev, locale), direction: activeDelta > 0 ? "up" : activeDelta < 0 ? "down" : "flat", good: activeDelta === 0 ? null : activeDelta > 0 }}
         compare={` ${t("kpi.vsMonthAgo")}`}
@@ -80,7 +95,7 @@ export function KpiStrip({ kpis, forecast, analysisDate }: { kpis: Kpis; forecas
       <KpiCard
         label={t("kpi.churn")}
         help={t("kpi.churnHelp")}
-        value={pct(kpis.monthly_churn_rate, locale)}
+        value={kpis.monthly_churn_rate === null ? pct(null, locale) : count(kpis.monthly_churn_rate, (v) => pct(v, locale))}
         period={monthLabel(kpis.period, locale)}
         trend={
           churnDelta === null
@@ -92,14 +107,14 @@ export function KpiStrip({ kpis, forecast, analysisDate }: { kpis: Kpis; forecas
       <KpiCard
         label={t("kpi.median")}
         help={t("kpi.medianHelp")}
-        value={kpis.median_lifetime_months !== null ? t("kpi.months", { n: kpis.median_lifetime_months }) : t("kpi.notReached")}
+        value={kpis.median_lifetime_months !== null ? count(kpis.median_lifetime_months, (v) => t("kpi.months", { n: Math.round(v) })) : t("kpi.notReached")}
         period={kpis.median_lifetime_months !== null ? t("kpi.allCohorts") : t("kpi.notReachedNote")}
       />
       <KpiCard
         accent
         label={t("kpi.atRisk")}
         help={t("kpi.atRiskHelp")}
-        value={moneyShort(kpis.mrr_at_risk, locale)}
+        value={count(kpis.mrr_at_risk, (v) => moneyShort(v, locale))}
         period={t("kpi.ofMrr", { mrr: moneyShort(kpis.mrr, locale) })}
         trend={{ text: t("kpi.lostLast", { amount: moneyShort(kpis.mrr_lost_last_month, locale) }), direction: riskDelta > 0 ? "up" : riskDelta < 0 ? "down" : "flat", good: null }}
       />
