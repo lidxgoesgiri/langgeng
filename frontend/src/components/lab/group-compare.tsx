@@ -23,7 +23,7 @@ export function GroupCompareCard({ survival }: { survival: Survival }) {
   const by = available.includes(pick) ? pick : available[0];
   const r = by ? survival.log_rank?.[by] : null;
   if (!by || !r) return null;
-  const differ = r.p_value < SIGNIFICANT;
+  const differ = r.p_value < SIGNIFICANT / available.length;
   const worst = r.groups.reduce((a, g) => (ratio(g) > ratio(a) ? g : a));
   let other = 0;
   const color = (g: LogRankGroup) => (differ && g === worst ? "var(--risk)" : OTHERS[other++ % OTHERS.length]);
@@ -60,6 +60,10 @@ export function GroupCompareCard({ survival }: { survival: Survival }) {
               ))}
             </ToggleGroup>
           )}
+          <p className="text-sm text-ink-2 [overflow-wrap:anywhere]">
+            {t("cmp.note", { alpha: num(SIGNIFICANT / available.length, locale, 3) })}
+            {r.left_out.length > 0 && " " + t("cmp.excluded", { groups: r.left_out.join(", ") })}
+          </p>
           <div className="flex flex-wrap gap-x-4 gap-y-1">
             {r.groups.map((g) => (
               <LegendItem key={g.name} color={colors.get(g.name)!} label={`${g.name} (n = ${num(g.customers, locale)})`} />

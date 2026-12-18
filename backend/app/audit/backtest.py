@@ -79,7 +79,7 @@ def backtest(customers: list[Customer], analysis_date: date, fingerprint: str) -
         table = hazard_table(trunc, cutoff)
         if table.max_age < 1:
             continue
-        basis = build_basis(trunc, cutoff)
+        basis = build_basis(trunc, cutoff, table=table)
         expected = project(basis, HORIZON, [1.0] * HORIZON, 1.0)
         bands = monte_carlo(table, basis, HORIZON, DRAWS, seed_for(fingerprint, cutoff.isoformat()))
         points = []

@@ -69,8 +69,9 @@ export function Simulator({ forecast }: { forecast: Forecast | null }) {
   const s = result.summary;
   const end = result.months[result.months.length - 1];
   const startActive = basis.groups.reduce((a, g) => a + g.count, 0);
+  const all = scenario.target_age ? simulate(basis, { ...scenario, target_age: null }).summary : null;
   const saved = s.customers_saved_end;
-  const breakEven =
+  const formatBreakEven = (s: typeof result.summary) =>
     s.break_even_month !== null
       ? t("sim.breakEvenMonth", { m: s.break_even_month })
       : s.total_cost === 0
@@ -109,6 +110,16 @@ export function Simulator({ forecast }: { forecast: Forecast | null }) {
               <ToggleGroupItem value="cliff">{t("sim.target.cliff", { m: cliff })}</ToggleGroupItem>
             </ToggleGroup>
             <p className="text-xs text-ink-3">{t(scenario.target_age ? "sim.target.hintOn" : "sim.target.hintOff", { m: cliff })}</p>
+            {all && (
+              <p className="text-sm text-ink-2" data-testid="all-comparison">
+                {t("sim.compare", {
+                  saved: signed(all.customers_saved_end, locale),
+                  net: moneyShort(all.net_gain, locale, currency),
+                  roi: all.roi === null ? t("sim.roiNone") : pct(all.roi, locale, 0),
+                  even: formatBreakEven(all),
+                })}
+              </p>
+            )}
           </div>
         )}
         <RangeField
@@ -178,7 +189,7 @@ export function Simulator({ forecast }: { forecast: Forecast | null }) {
         >
           {s.roi !== null && <AnimatedNumber value={s.roi} format={(v) => pct(v, locale, 0)} duration={RESULT_TWEEN} />}
         </Stat>
-        <Stat label={t("sim.breakEven")} value={breakEven}>
+        <Stat label={t("sim.breakEven")} value={formatBreakEven(s)}>
           {s.break_even_month !== null && (
             <AnimatedNumber value={s.break_even_month} format={(v) => t("sim.breakEvenMonth", { m: Math.round(v) })} duration={RESULT_TWEEN} />
           )}

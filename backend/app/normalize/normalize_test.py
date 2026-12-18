@@ -20,6 +20,9 @@ def test_parse_iso_date_is_strict():
     assert parse_iso_date("15/03/2026") is None
     assert parse_iso_date("2026-02-30") is None
     assert parse_iso_date("") is None
+    assert parse_iso_date("2026-03-15T01:23:00+07:00") == date(2026, 3, 15)
+    assert parse_iso_date("2026-03-15 10:23:00") == date(2026, 3, 15)
+    assert parse_iso_date("2026-03-15T25:30Z") is None
     assert looks_day_first("15/03/2026")
 
 

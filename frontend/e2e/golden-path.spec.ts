@@ -52,7 +52,12 @@ test("messy CSV: rows reported with line numbers, valid rows analysed", async ({
   await page.locator('input[type="file"]').first().setInputFiles({ name: "customers.csv", mimeType: "text/csv", buffer: Buffer.from(DIRTY) });
   const dialog = page.getByRole("dialog", { name: "Check your CSV" });
   await expect(dialog).toContainText("5 of 8 rows can be analysed");
-  await expect(dialog.getByRole("row", { name: /^3 join_date/ })).toContainText("Not a valid date");
+  if ((page.viewportSize()?.width ?? 0) < 640) {
+    await expect(dialog.getByRole("listitem").first()).toContainText("Not a valid date");
+    expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  } else {
+    await expect(dialog.getByRole("row", { name: /^3 join_date/ })).toContainText("Not a valid date");
+  }
   await dialog.getByRole("button", { name: "Analyse 5 valid rows" }).click();
   await expect(page).toHaveURL(/source=upload/);
   await expect(page.getByText("Your CSV", { exact: true }).first()).toBeVisible();
@@ -66,6 +71,8 @@ test("KPI numbers land exactly on the engine values, in the active language", as
   await expect(active).toHaveText("1,238");
   await page.getByRole("radio", { name: "Weekend Code Club" }).click();
   await expect(active).toHaveText("541");
+  await page.getByText("Month 2 only", { exact: true }).click();
+  await expect(page.getByTestId("all-comparison")).toContainText("Every customer");
   await page.getByRole("radio", { name: "Kopi Pagi" }).click();
   await page.getByRole("button", { name: "Bahasa Indonesia" }).click();
   await expect(active).toHaveText("1.238");

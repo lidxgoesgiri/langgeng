@@ -159,3 +159,9 @@ def test_a_median_not_reached_is_not_sent_as_a_fact(client):
     survival = _survival(client)
     assert survival["kpis"]["median_lifetime_months"] is None
     assert "median_lifetime" not in explain_mod.build_facts(survival, None, "en")
+
+
+def test_median_placeholder_is_a_month_number(client):
+    survival = client.post("/v1/analysis/survival", json=demo("komunitas")).json()
+    for locale in ("en", "id"):
+        assert explain_mod.build_facts(survival, None, locale)["median_lifetime"] == "7"

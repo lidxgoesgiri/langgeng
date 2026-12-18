@@ -60,7 +60,10 @@ export function UploadFlow({ compact = false, onAnalysed }: { compact?: boolean;
 
   const analyse = () => {
     if (!file) return;
-    stashCsv(file.name, file.text);
+    if (!stashCsv(file.name, file.text)) {
+      setReport(null);
+      return setError(t("upload.storage"));
+    }
     setOpen(false);
     if (onAnalysed) onAnalysed(file.name);
     else router.push("/lab?source=upload");
@@ -120,13 +123,13 @@ export function UploadFlow({ compact = false, onAnalysed }: { compact?: boolean;
             e.preventDefault();
             opener.current?.focus();
           }}
-          className="max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)] gap-0 p-0 sm:max-w-4xl"
+          className="max-h-[calc(100dvh-2rem)] grid-cols-1 grid-rows-[auto_minmax(0,1fr)] gap-0 p-0 sm:max-w-4xl"
         >
           <DialogHeader className="gap-1 border-b border-line py-3 pr-16 pl-5">
             <DialogTitle className="text-lg leading-snug font-semibold">{t("upload.title")}</DialogTitle>
             <DialogDescription className="text-ink-3">{t("landing.uploadPrivacy")}</DialogDescription>
           </DialogHeader>
-          <div className="overflow-y-auto px-5 py-4 text-[15px]">
+          <div className="min-w-0 overflow-y-auto px-5 [overflow-wrap:anywhere] py-4 text-[15px]">
         {busy && (
           <p className="flex items-center gap-2 text-ink-2" role="status">
             <LoaderCircle className="size-4 animate-spin" aria-hidden />
@@ -180,7 +183,16 @@ export function UploadFlow({ compact = false, onAnalysed }: { compact?: boolean;
               <div className="grid gap-2">
                 <h3 className="font-semibold">{t("upload.issues")}</h3>
                 <div className="max-h-72 overflow-auto rounded-lg border border-line">
-                  <table className="w-full border-collapse text-sm">
+                  <ul className="divide-y divide-line text-sm [overflow-wrap:anywhere] sm:hidden">
+                    {report.issues.slice(0, 100).map((i, k) => (
+                      <li key={k} className="grid gap-1 p-3">
+                        <strong>{t("upload.row")} {i.row} · {t("upload.column")} {i.column}</strong>
+                        <span>{t(`issue.${i.code}` as MessageKey)} {i.value && <code>“{i.value}”</code>}</span>
+                        <span className="text-ink-2">{t("upload.fix")} · {t(`fix.${i.code}` as MessageKey)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <table className="hidden w-full border-collapse text-sm sm:table">
                     <thead className="sticky top-0 bg-surface-2 text-left text-ink-2">
                       <tr>
                         <th scope="col" className="px-3 py-2 text-right">

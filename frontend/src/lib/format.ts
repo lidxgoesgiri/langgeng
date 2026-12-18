@@ -26,7 +26,7 @@ export function signed(v: number, l: Locale, digits = 0): string {
   return `${sign}${num(Math.abs(v), l, digits)}`;
 }
 
-const SYMBOL: Record<string, string | Record<Locale, string>> = { IDR: { id: "Rp", en: "IDR " }, USD: "$", EUR: "€", GBP: "£" };
+const SYMBOL: Record<string, string | Record<Locale, string>> = { IDR: { id: "Rp", en: "IDR\u00a0" }, USD: "$", EUR: "€", GBP: "£" };
 
 /** Symbol written before an amount; a CSV of plain numbers gets none. */
 export function currencySymbol(currency: string | null, l: Locale): string {

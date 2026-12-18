@@ -125,7 +125,12 @@ paths:
       tags:
       - analysis
       summary: Forecast Route
-      description: Expected active customers, churn and MRR with 50/80/95% prediction intervals.
+      description: 'Expected active customers, churn and MRR with 50/80/95% prediction intervals.
+
+
+        assumptions.excluded_cohort_cells lists the isolated cohort and age omitted from
+
+        baseline hazards. PARTIAL_MONTH_GAP identifies a mid-month snapshot in warnings.'
       operationId: forecast_route_v1_analysis_forecast_post
       requestBody:
         content:

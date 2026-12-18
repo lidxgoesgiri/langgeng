@@ -129,6 +129,7 @@ export type Forecast = {
     new_customers_source: string;
     avg_value_new: number;
     arrival_dispersion_k: number | null;
+    excluded_cohort_cells?: { cohort: string; month: number }[];
     draws: number;
     tail_hazard: number;
     max_reliable_age: number;

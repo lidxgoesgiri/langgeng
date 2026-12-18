@@ -20,9 +20,10 @@ class SimulateRequest(AnalysisRequest):
 
 def run_scenario(ds, params: ScenarioParams, new_per_month: float | None = None) -> dict:
     require_history(ds.customers, ds.analysis_date)
-    if hazard_table(ds.customers, ds.analysis_date).max_age < 1:
+    table = hazard_table(ds.customers, ds.analysis_date)
+    if table.max_age < 1:
         raise AppError(INSUFFICIENT_HISTORY, "Too few customers to estimate monthly churn.")
-    basis = build_basis(ds.customers, ds.analysis_date, new_per_month)
+    basis = build_basis(ds.customers, ds.analysis_date, new_per_month, table=table)
     result = simulate(
         basis,
         params.churn_change_pct,

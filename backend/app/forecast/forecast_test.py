@@ -74,3 +74,23 @@ def test_forecast_starts_after_the_last_history_month(analysis_date, last_histor
     assert history(customers, analysis_date)[-1]["month"] == last_history
     assert result["forecast"][0]["month"] == first_forecast
     assert build_basis(customers, analysis_date)["start_month"] == first_forecast
+
+
+@pytest.mark.parametrize("dataset", ["umkm", "saas", "komunitas"])
+def test_only_headline_cohort_cell_is_excluded(dataset):
+    from app.survival.engine import pooled_curve
+
+    customers = parse_csv(load_csv(dataset), 50_000).customers
+    result = forecast(customers, ANALYSIS_DATE, 1, dataset, draws=20)
+    cells = result["assumptions"]["excluded_cohort_cells"]
+    assert cells == ([{"cohort": "2026-03", "month": 3}] if dataset == "umkm" else [])
+    pooled = pooled_curve(customers, ANALYSIS_DATE)
+    for age, rate in enumerate(result["simulation_basis"]["hazard"]):
+        expected = 53 / 1184 if cells and age == 3 else pooled[age].hazard
+        assert rate == pytest.approx(expected, abs=1e-9)
+
+
+def test_partial_month_gap():
+    customers = parse_csv(load_csv("umkm"), 50_000).customers
+    result = forecast(customers, date(2026, 12, 19), 1, "partial", draws=20)
+    assert any("PARTIAL_MONTH_GAP" in w and "2026-12-19" in w for w in result["warnings"])

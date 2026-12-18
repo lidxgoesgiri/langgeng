@@ -78,8 +78,7 @@ export function KpiStrip({ kpis, forecast, analysisDate, currency }: { kpis: Kpi
   );
   const activeDelta = kpis.active_customers - kpis.active_customers_prev;
   const churnDelta =
-    kpis.monthly_churn_rate !== null && kpis.monthly_churn_rate_prev !== null ? kpis.monthly_churn_rate - kpis.monthly_churn_rate_prev : null;
-  const riskDelta = kpis.mrr_at_risk - kpis.mrr_lost_last_month;
+    kpis.monthly_churn_rate !== null && kpis.monthly_churn_rate_prev !== null ? (Math.round(kpis.monthly_churn_rate * 1000) - Math.round(kpis.monthly_churn_rate_prev * 1000)) / 1000 : null;
   return (
     <div ref={strip} className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">
       <KpiCard
@@ -116,7 +115,7 @@ export function KpiStrip({ kpis, forecast, analysisDate, currency }: { kpis: Kpi
         help={t("kpi.atRiskHelp")}
         value={count(kpis.mrr_at_risk, (v) => moneyShort(v, locale, currency))}
         period={t("kpi.ofMrr", { mrr: moneyShort(kpis.mrr, locale, currency) })}
-        trend={{ text: t("kpi.lostLast", { amount: moneyShort(kpis.mrr_lost_last_month, locale, currency) }), direction: riskDelta > 0 ? "up" : riskDelta < 0 ? "down" : "flat", good: null }}
+        trend={{ text: t("kpi.lostLast", { amount: moneyShort(kpis.mrr_lost_last_month, locale, currency) }), direction: "flat", good: null }}
       />
     </div>
   );
