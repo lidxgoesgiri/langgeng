@@ -51,7 +51,7 @@ TEMPLATES = {
     "id": {
         "cohort_spike": {
             "headline": "Cohort {cohort} runtuh di bulan ke-{month}.",
-            "summary": "Cohort {cohort} kehilangan {lost_pct} pelanggannya ({lost_customers} dari {at_risk}) di bulan ke-{month}, {ratio} lebih tinggi daripada cohort lain di umur yang sama ({comparison_pct}). Cari apa yang berubah bagi cohort ini di bulan itu, misalnya promo yang berakhir.",
+            "summary": "Cohort {cohort} kehilangan {lost_pct} pelanggan yang masih tersisa ({lost_customers} dari {at_risk}) di bulan ke-{month}, {ratio} lebih tinggi daripada cohort lain di umur yang sama ({comparison_pct}). Cari apa yang berubah bagi cohort ini di bulan itu, misalnya promo yang berakhir.",
             "actions": ["churn_minus_20", "see_forecast"],
         },
         "age_spike": {
@@ -73,7 +73,7 @@ TEMPLATES = {
     "en": {
         "cohort_spike": {
             "headline": "The {cohort} cohort collapses in month {month}.",
-            "summary": "The {cohort} cohort lost {lost_pct} of its customers ({lost_customers} of {at_risk}) in month {month}, {ratio} the rate of other cohorts at the same age ({comparison_pct}). Look for what changed for this cohort that month, such as a promo ending.",
+            "summary": "The {cohort} cohort lost {lost_pct} of the customers it still had ({lost_customers} of {at_risk}) in month {month}, {ratio} the rate of other cohorts at the same age ({comparison_pct}). Look for what changed for this cohort that month, such as a promo ending.",
             "actions": ["churn_minus_20", "see_forecast"],
         },
         "age_spike": {
@@ -148,7 +148,7 @@ def build_facts(survival: dict, forecast: dict | None, locale: str) -> dict[str,
         "median_lifetime": (
             f"{k['median_lifetime_months']} " + ("bulan" if locale == "id" else "months")
             if k["median_lifetime_months"] is not None
-            else ("belum tercapai" if locale == "id" else "not reached yet")
+            else ""  # not reached: no fact, so the model cannot build a claim on a non-number
         ),
     }
     if f["type"] in ("cohort_spike", "age_spike"):
@@ -251,7 +251,7 @@ MEANINGS: dict[str, str] = {
     "monthly_churn": "share of the customers active at the start of the last complete calendar month who left before it ended",
     "mrr": "monthly recurring revenue of all active customers",
     "mrr_at_risk": "revenue expected to be lost next month across all active customers (each customer's monthly value times their churn hazard); business-wide, not tied to any one cohort",
-    "median_lifetime": "month of customer life by which half of all customers have left (pooled Kaplan–Meier), or a note that this is not reached yet",
+    "median_lifetime": "month of customer life by which half of all customers have left (pooled Kaplan–Meier)",
     "cohort": "join month of the cohort the finding is about",
     "lost_customers": "of the {at_risk}, the customers who left during that month",
     "lost_pct": "{lost_customers} divided by {at_risk}",

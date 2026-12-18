@@ -3,7 +3,7 @@
 import hashlib
 from collections import Counter
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
 from functools import cache
 
 from app.demo import catalog
@@ -97,13 +97,13 @@ def _demo(dataset_id: str) -> ParseResult:
     return parse_text(catalog.load_csv(dataset_id))
 
 
-def infer_analysis_date(customers: list[Customer]) -> date:
-    latest = max(c.join for c in customers)
-    for c in customers:
-        for d in (c.churn, c.last_active):
-            if d is not None and d > latest:
-                latest = d
-    return latest
+def infer_analysis_date(customers: list[Customer], today: date | None = None) -> date:
+    """Latest date in the file, never later than today: one mistyped future date must not move
+    the whole analysis. Rows after it are then reported as joining or churning after it.
+    "Today" allows one day ahead so a file exported east of UTC is not cut short."""
+    cap = today or datetime.now(UTC).date() + timedelta(days=1)
+    dates = [d for c in customers for d in (c.join, c.churn, c.last_active) if d and d <= cap]
+    return max(dates) if dates else min(c.join for c in customers)
 
 
 def _load(source: Source) -> tuple[str, ParseResult, date | None]:

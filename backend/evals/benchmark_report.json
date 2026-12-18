@@ -129,7 +129,7 @@
      "path": "survival.finding.ratio",
      "op": ">=",
      "value": 4,
-     "actual": 8.88,
+     "actual": 8.8783,
      "passed": true
     },
     {

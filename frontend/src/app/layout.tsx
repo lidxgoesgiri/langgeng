@@ -10,7 +10,7 @@ import { I18nProvider } from "@/lib/i18n";
 const TITLE = "Langgeng — retention lab for small subscription businesses";
 const DESCRIPTION =
   "Kaplan–Meier cohorts, forecasts with honest prediction intervals and a what-if simulator with ROI, from a customer CSV. Numbers from a deterministic engine; Claude only explains.";
-const OG_IMAGE = { url: "/og.png", width: 1200, height: 630, alt: "Langgeng: the March 2026 cohort of a coffee subscription lost 39.9% of its customers in month 3." };
+const OG_IMAGE = { url: "/og.png", width: 1200, height: 630, alt: "Langgeng: the March 2026 cohort of a coffee subscription lost 39.9% of the customers it still had in month 3." };
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://langgeng-lab.vercel.app"),

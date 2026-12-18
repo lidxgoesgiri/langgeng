@@ -16,9 +16,9 @@ Small subscription businesses track one number, monthly churn, and it hides the 
 
 ## What Langgeng does
 
-1. **Finds the leak.** Kaplan–Meier survival per join-month cohort, a single-hue cohort heatmap and a headline finding: *"The Mar 2026 cohort lost 39.9% of its customers in month 3, 8.9× the rate of other cohorts."* A log-rank test then compares plans and segments: in the coffee-shop example the 3-month promo plan loses 2.1× the churn its size predicts (χ² = 62.0, p = 3.5e-14).
+1. **Finds the leak.** Kaplan–Meier survival per join-month cohort, a single-hue cohort heatmap and a headline finding: *"The Mar 2026 cohort lost 39.9% of the customers it still had in month 3, 8.9× the rate of other cohorts."* (65 of the 163 still active at the start of that month.) A log-rank test then compares plans and segments: in the coffee-shop example the 3-month promo plan loses 2.1× the churn its size predicts (χ² = 62.0, p = 3.5e-14).
 2. **Forecasts with doubt included.** Active customers, churn and MRR for six months, with 50/80/95% prediction intervals, backtested on the business's own past and shown as-is when the bands are too narrow.
-3. **Turns statistics into a decision.** Move the churn, price, cost and duration sliders and watch customers saved, cumulative ROI and the break-even month update on every pointer move. Aim the intervention at the month the finding names and only those customers change and pay: in the learning-community example, reaching month 2 instead of everyone turns a 283% ROI into 1,331% and moves break-even from month 3 to month 1. Amounts follow the currency in the CSV (Rp, $, €, £), and the cost slider scales from what a customer pays.
+3. **Turns statistics into a decision.** Move the churn, price, cost and duration sliders and watch customers saved, cumulative ROI and the break-even month update on every pointer move. Aim the intervention at the month the finding names and only those customers change and pay: in the learning-community example, reaching month 2 instead of everyone turns a 283% ROI into 1,331% and moves break-even from month 3 to month 1. It saves fewer customers (10 instead of 32 by month 12) at a fraction of the cost, so the net gain is smaller (IDR 10.0M against IDR 27.4M): the simulator shows both, and the choice stays with the owner. Amounts follow the currency in the CSV (Rp, $, €, £), and the cost slider scales from what a customer pays.
 4. **Explains in plain words, never inventing numbers.** Claude writes the explanation panel; every number in it comes from the engine (see [AI that cannot make up numbers](#ai-that-cannot-make-up-numbers)).
 5. **Exports a signed report.** A Markdown report with the finding, plan and segment comparison, KPIs, cohorts, forecast, scenario, backtest and method, signed with HMAC-SHA256 and verifiable through the API. A one-click tamper test changes a single digit in a copy and shows the signature fail.
 
@@ -61,7 +61,7 @@ Verified on the synthetic demos (`backend/evals/benchmark_report.json`):
 
 | Dataset | Finding | Forecast MAPE | Actuals inside 80% interval |
 |---|---|---|---|
-| Kopi Pagi (small business) | Mar 2026 cohort, month 3: 39.9% vs 4.5% (Fisher p = 7.7e-34, Bonferroni α/m = 3.0e-4 over 168 tests). Plans differ: the 3-month promo lost 84 customers where 39 were expected (log-rank p = 3.5e-14) | 5.9% | 72% (calibrated) |
+| Kopi Pagi (small business) | Mar 2026 cohort, month 3: 39.9% vs 4.5% (Fisher p = 9.2e-34, Bonferroni α/m = 3.0e-4 over 168 tests). Plans differ: the 3-month promo lost 84 customers where 39 were expected (log-rank p = 3.5e-14) | 5.9% | 72% (calibrated) |
 | Weekend Code Club (learning community) | Every cohort, month 2: 29.7% vs 6.8%. Plans do not differ clearly (log-rank p = 0.08) | 5.3% | 39% (overconfident: a July surge and a November dip the model cannot foresee) |
 | KasirKu (small SaaS) | Stable, about 3.0% a month | 0.8% | 100% (conservative) |
 
@@ -69,16 +69,16 @@ The worked example from the spec (120 customers, 9 churned of 118 at risk in mon
 
 ## AI that cannot make up numbers
 
-The explanation panel uses Claude through the Anthropic API (`claude-opus-5-5` by default, low effort, server-side fallback enabled). Claude never sees CSV rows, only aggregate facts such as `{cohort} = Mar 2026` or `{lost_pct} = 39.9%`, and must write every number as a placeholder. The server rejects any digit Claude types itself, fills the placeholders from engine values, and falls back to a deterministic template on any error, refusal or guard failure. Suggested actions are chosen from a fixed catalog of simulator presets, so the model picks ids, never parameters. Without an API key the template answers every request.
+The explanation panel uses Claude through the Anthropic API (`claude-opus-5-5` by default, low effort, server-side fallback enabled). Claude never sees CSV rows, only aggregate facts such as `{cohort} = Mar 2026` or `{lost_pct} = 39.9%`, and must write every number as a placeholder. The server rejects any digit Claude types itself, fills the placeholders from engine values, and falls back to a deterministic template on any error, refusal or guard failure. Suggested actions are chosen from a fixed catalog of simulator presets, so the model picks ids, never parameters. Without an API key the template answers every request. The guard is mechanical for digits only: number words and the reasoning between facts are not machine-checked, which is why every fact is sent with a one-line statement of what it measures and the limits page says so.
 
 ## Evidence
 
 | Check | Command | Result |
 |---|---|---|
-| Backend unit, property (Hypothesis) and contract tests | `cd backend && uv run pytest` | 105 passed |
+| Backend unit, property (Hypothesis) and contract tests | `cd backend && uv run pytest` | 108 passed |
 | Eval cases: healthy business, leaking cohort, age cliff, dirty data, too little history, small cohort | `cd backend && uv run python cmd/eval.py` | 6/6 pass |
 | Browser simulator equals the Python engine, bit for bit, including a targeted scenario | `cd frontend && pnpm test` | 8 passed |
-| Golden path, messy CSV upload, language switch, axe WCAG 2.2 AA (0 serious/critical) on desktop and mobile, light and dark | `cd frontend && pnpm build && pnpm test:e2e` | 20 passed |
+| Golden path (including the report on a phone-width screen and the tamper test), messy CSV upload, language switch; axe WCAG 2.2 AA (0 serious/critical) on `/`, `/lab` and `/limits`, desktop and mobile, light and dark | `cd frontend && pnpm build && pnpm test:e2e` | 20 passed |
 | Golden path, messy CSV upload and language switch against the deployed app, desktop and mobile | `cd frontend && pnpm test:live` | 8 passed (18 Dec 2026) |
 | Lint and types | `uv run ruff check .` · `pnpm lint` · `pnpm typecheck` | clean |
 

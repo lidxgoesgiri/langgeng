@@ -153,3 +153,9 @@ def test_explain_route_never_answers_429_for_the_claude_budget(client, monkeypat
     assert first.status_code == second.status_code == 200
     assert first.json()["fallback_reason"] == "llm_error"
     assert second.json()["fallback_reason"] == "rate_limited"
+
+
+def test_a_median_not_reached_is_not_sent_as_a_fact(client):
+    survival = _survival(client)
+    assert survival["kpis"]["median_lifetime_months"] is None
+    assert "median_lifetime" not in explain_mod.build_facts(survival, None, "en")

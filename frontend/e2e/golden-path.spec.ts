@@ -41,6 +41,10 @@ test("golden path: example -> finding -> simulate -> signed report", async ({ pa
   await page.getByRole("button", { name: "Verify signature" }).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByText("Signature valid")).toBeVisible();
+  await page.getByRole("button", { name: "Test tamper detection" }).click();
+  await expect(page.getByText(/signature no longer matches/)).toBeVisible();
+  // The report fits the screen, so its actions stay reachable on a phone.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 });
 
 test("messy CSV: rows reported with line numbers, valid rows analysed", async ({ page }) => {
