@@ -64,7 +64,7 @@ export function CohortHeatmap({
           </thead>
           <tbody>
             {cohorts.map((c) => (
-              <tr key={c.cohort} className={cn(highlight === c.cohort && "outline-2 -outline-offset-2 outline-accent")}>
+              <tr key={c.cohort} className={cn(highlight === c.cohort && "outline-2 -outline-offset-2 outline-brand")}>
                 <th scope="row" className="sticky left-0 z-10 bg-surface p-0 text-left font-normal">
                   <button
                     type="button"
@@ -72,7 +72,7 @@ export function CohortHeatmap({
                     aria-pressed={highlight === c.cohort}
                     className={cn(
                       "min-h-10 w-full whitespace-nowrap px-2 text-left hover:bg-surface-2",
-                      highlight === c.cohort && "font-bold text-accent",
+                      highlight === c.cohort && "font-bold text-brand",
                     )}
                   >
                     {monthLabel(c.cohort, locale)}

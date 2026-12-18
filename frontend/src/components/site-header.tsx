@@ -11,8 +11,8 @@ import { cn } from "@/lib/utils";
 export function BrandMark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 32 32" aria-hidden="true" className={className}>
-      <rect width="32" height="32" rx="8" fill="var(--accent)" />
-      <path d="M7 9h6v5h5v4h4v5h3" fill="none" stroke="var(--on-accent)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+      <rect width="32" height="32" rx="8" fill="var(--brand)" />
+      <path d="M7 9h6v5h5v4h4v5h3" fill="none" stroke="var(--on-brand)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
     </svg>
   );
 }
@@ -55,7 +55,7 @@ export function SiteHeader() {
               aria-current={path === l.href ? "page" : undefined}
               className={cn(
                 "flex min-h-11 items-center rounded-lg px-2.5 text-sm font-semibold text-ink-2 hover:bg-surface-2 hover:text-ink sm:px-3",
-                path === l.href && "text-ink underline decoration-accent decoration-2 underline-offset-8",
+                path === l.href && "text-ink underline decoration-brand decoration-2 underline-offset-8",
               )}
             >
               {l.label}

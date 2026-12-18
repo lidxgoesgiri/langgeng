@@ -73,7 +73,7 @@ export function UploadFlow({ compact = false, onAnalysed }: { compact?: boolean;
   return (
     <>
       {compact ? (
-        <Button variant="secondary" onClick={() => input.current?.click()}>
+        <Button variant="outline" onClick={() => input.current?.click()}>
           <FileUp />
           {t("lab.upload")}
         </Button>
@@ -87,11 +87,11 @@ export function UploadFlow({ compact = false, onAnalysed }: { compact?: boolean;
           onDrop={onDrop}
           className={cn(
             "grid place-items-center gap-3 rounded-2xl border-2 border-dashed border-line bg-surface px-6 py-8 text-center transition-colors",
-            drag && "border-accent bg-accent-soft",
+            drag && "border-brand bg-brand-soft",
           )}
         >
           <FileUp aria-hidden className="size-7 text-ink-3" />
-          <Button variant="secondary" size="lg" onClick={() => input.current?.click()}>
+          <Button variant="outline" size="lg" onClick={() => input.current?.click()}>
             {t("landing.uploadDrop")}
           </Button>
           <p className="text-sm text-ink-3">{t("landing.uploadPrivacy")}</p>
@@ -120,7 +120,7 @@ export function UploadFlow({ compact = false, onAnalysed }: { compact?: boolean;
           <div className="grid gap-3" role="alert">
             <p className="rounded-lg border border-risk/40 bg-risk-soft px-3 py-2 text-ink">{error}</p>
             <div>
-              <Button variant="secondary" onClick={() => input.current?.click()}>
+              <Button variant="outline" onClick={() => input.current?.click()}>
                 {t("upload.choose")}
               </Button>
             </div>
@@ -199,7 +199,7 @@ export function UploadFlow({ compact = false, onAnalysed }: { compact?: boolean;
               {report.rows_valid > 0 && (
                 <Button onClick={analyse}>{t("upload.analyse", { n: num(report.rows_valid, locale) })}</Button>
               )}
-              <Button variant="secondary" onClick={() => input.current?.click()}>
+              <Button variant="outline" onClick={() => input.current?.click()}>
                 {t("upload.choose")}
               </Button>
             </div>

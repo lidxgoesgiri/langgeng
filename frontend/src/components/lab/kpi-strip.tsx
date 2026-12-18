@@ -25,12 +25,12 @@ function Sparkline({ values, label }: { values: number[]; label: string }) {
 function KpiCard({ label, value, period, trend, compare, accent, children }: { label: string; value: string; period: string; trend?: Trend; compare?: string; accent?: boolean; children?: React.ReactNode }) {
   const Icon = trend?.direction === "up" ? ArrowUpRight : trend?.direction === "down" ? ArrowDownRight : Minus;
   return (
-    <div className={cn("grid content-start gap-1 rounded-2xl border p-4", accent ? "border-accent/50 bg-accent-soft" : "border-line bg-surface")}>
+    <div className={cn("grid content-start gap-1 rounded-2xl border p-4", accent ? "border-brand/50 bg-brand-soft" : "border-line bg-surface")}>
       <p className="text-sm font-semibold text-ink-2">{label}</p>
       <p className="num text-[28px] font-bold leading-tight tracking-tight text-ink">{value}</p>
       <p className={cn("text-xs", accent ? "text-ink-2" : "text-ink-3")}>{period}</p>
       {trend && (
-        <p className={cn("num flex items-center gap-1 text-sm font-semibold", trend.good === true && "text-accent", trend.good === false && "text-risk", trend.good === null && "text-ink-2")}>
+        <p className={cn("num flex items-center gap-1 text-sm font-semibold", trend.good === true && "text-brand", trend.good === false && "text-risk", trend.good === null && "text-ink-2")}>
           <Icon aria-hidden className="size-4" />
           {trend.text}
           {compare && <span className="font-normal text-ink-3">{compare}</span>}

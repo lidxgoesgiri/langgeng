@@ -60,14 +60,14 @@ export function ScenarioChart({ months, startMonth, startActive, height = 220 }:
           tickLine={false}
           width={52}
         />
-        <Area dataKey="band" stroke="none" fill={worse ? "var(--risk)" : "var(--accent)"} fillOpacity={0.22} isAnimationActive={false} activeDot={false} />
+        <Area dataKey="band" stroke="none" fill={worse ? "var(--risk)" : "var(--brand)"} fillOpacity={0.22} isAnimationActive={false} activeDot={false} />
         <Line dataKey="base" stroke="var(--muted-series)" strokeWidth={2} dot={false} isAnimationActive={false} />
         <Line
           dataKey="scen"
-          stroke={worse ? "var(--risk)" : "var(--accent)"}
+          stroke={worse ? "var(--risk)" : "var(--brand)"}
           strokeWidth={2.75}
           dot={false}
-          activeDot={{ r: 4, fill: "var(--accent)", stroke: "var(--surface)", strokeWidth: 2 }}
+          activeDot={{ r: 4, fill: "var(--brand)", stroke: "var(--surface)", strokeWidth: 2 }}
           isAnimationActive={false}
         />
         <Tooltip content={<ScenarioTooltip locale={locale} t={t} />} cursor={{ stroke: "var(--ink-3)", strokeWidth: 1 }} />

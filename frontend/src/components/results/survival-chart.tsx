@@ -117,16 +117,16 @@ export function SurvivalChart({
             />
           ))}
         {hl && (
-          <Area dataKey="band" type="stepAfter" stroke="none" fill="var(--accent)" fillOpacity={0.14} isAnimationActive={false} activeDot={false} />
+          <Area dataKey="band" type="stepAfter" stroke="none" fill="var(--brand)" fillOpacity={0.14} isAnimationActive={false} activeDot={false} />
         )}
         {hl && (
           <Line
             dataKey={hl.cohort}
             type="stepAfter"
-            stroke="var(--accent)"
+            stroke="var(--brand)"
             strokeWidth={2.75}
             dot={false}
-            activeDot={{ r: 5, fill: "var(--accent)", stroke: "var(--surface)", strokeWidth: 2 }}
+            activeDot={{ r: 5, fill: "var(--brand)", stroke: "var(--surface)", strokeWidth: 2 }}
             isAnimationActive={false}
           />
         )}

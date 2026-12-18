@@ -101,11 +101,11 @@ export function ForecastChart({ forecast, height = 300 }: { forecast: Forecast; 
         <Line dataKey="actual" stroke="var(--ink)" strokeWidth={2} dot={false} isAnimationActive={false} connectNulls={false} />
         <Line
           dataKey="expected"
-          stroke="var(--accent)"
+          stroke="var(--brand)"
           strokeWidth={2.5}
           strokeDasharray="6 4"
           dot={false}
-          activeDot={{ r: 5, fill: "var(--accent)", stroke: "var(--surface)", strokeWidth: 2 }}
+          activeDot={{ r: 5, fill: "var(--brand)", stroke: "var(--surface)", strokeWidth: 2 }}
           isAnimationActive={false}
         />
         {today && (

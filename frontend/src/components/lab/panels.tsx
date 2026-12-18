@@ -29,7 +29,7 @@ export function DatasetBar({ meta, source, survival }: { meta: DemoMeta | null; 
     <div className="grid gap-3 rounded-2xl border border-line bg-surface p-4">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <h1 className="text-xl font-bold tracking-tight">{name}</h1>
-        <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-semibold", ds.synthetic ? "bg-surface-2 text-ink-2" : "bg-accent-soft text-accent")}>
+        <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-semibold", ds.synthetic ? "bg-surface-2 text-ink-2" : "bg-brand-soft text-brand")}>
           {ds.synthetic ? t("lab.synthetic") : t("lab.uploaded")}
         </span>
         <span className="num text-sm text-ink-3">
@@ -74,7 +74,7 @@ export function DatasetBar({ meta, source, survival }: { meta: DemoMeta | null; 
                 onClick={() => setSegments(on ? segments.filter((x) => x !== s.name) : [...segments, s.name])}
                 className={cn(
                   "inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-sm",
-                  on ? "border-accent bg-accent-soft font-semibold text-ink" : "border-line text-ink-2 hover:border-ink-3",
+                  on ? "border-brand bg-brand-soft font-semibold text-ink" : "border-line text-ink-2 hover:border-ink-3",
                 )}
               >
                 {s.name}
@@ -112,9 +112,9 @@ export function AttentionBanner({ finding }: { finding: Finding }) {
   return (
     <section
       aria-labelledby="banner-label"
-      className={cn("flex flex-col gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center", stable ? "border-accent/40 bg-accent-soft" : "border-risk/40 bg-risk-soft")}
+      className={cn("flex flex-col gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center", stable ? "border-brand/40 bg-brand-soft" : "border-risk/40 bg-risk-soft")}
     >
-      {stable ? <CircleCheck aria-hidden className="size-6 shrink-0 text-accent" /> : <TriangleAlert aria-hidden className="size-6 shrink-0 text-risk" />}
+      {stable ? <CircleCheck aria-hidden className="size-6 shrink-0 text-brand" /> : <TriangleAlert aria-hidden className="size-6 shrink-0 text-risk" />}
       <div className="grid flex-1 gap-0.5">
         <p id="banner-label" className="text-xs font-bold uppercase tracking-wide text-ink-2">
           {t("banner.label")}
@@ -146,7 +146,7 @@ export function ExplainPanel({ explain, loading }: { explain: Explain | null; lo
           {t("ex.title")}
         </h2>
         <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-2.5 py-1 text-xs font-semibold text-ink-2" title={t("ex.why")}>
-          {explain.source === "claude" ? <Sparkles aria-hidden className="size-3.5 text-accent" /> : <Info aria-hidden className="size-3.5" />}
+          {explain.source === "claude" ? <Sparkles aria-hidden className="size-3.5 text-brand" /> : <Info aria-hidden className="size-3.5" />}
           {t(`ex.source.${explain.source}` as MessageKey)}
           {loading && <LoaderCircle aria-label={t("ex.loading")} className="size-3.5 animate-spin" />}
         </span>
@@ -167,7 +167,7 @@ export function ExplainPanel({ explain, loading }: { explain: Explain | null; lo
         {explain.actions.map((a) => (
           <Button
             key={a.id}
-            variant={a.preset ? "primary" : "secondary"}
+            variant={a.preset ? "default" : "outline"}
             onClick={() => {
               if (a.preset) {
                 setScenario(a.preset);
@@ -204,7 +204,7 @@ export function BacktestCard({ backtest }: { backtest: Backtest | null }) {
       ape: { value: p.ape, display: pct(p.ape, locale) },
     })),
   );
-  const tone = backtest.verdict === "poor" ? "text-risk" : backtest.verdict === "good" ? "text-accent" : "text-ink";
+  const tone = backtest.verdict === "poor" ? "text-risk" : backtest.verdict === "good" ? "text-brand" : "text-ink";
   return (
     <ChartCard
       title={t(`bt.title.${backtest.verdict}` as MessageKey, { mape: pct(backtest.mape, locale) })}
@@ -288,7 +288,7 @@ export function MethodFooter({ survival, forecast, backtest, meta }: { survival:
         </ul>
       )}
       <div className="flex flex-wrap gap-2">
-        <ButtonLink href="/limits" variant="secondary">
+        <ButtonLink href="/limits" variant="outline">
           {t("method.limits")}
         </ButtonLink>
         <Link href="/report" className="sr-only">

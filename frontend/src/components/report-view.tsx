@@ -168,11 +168,11 @@ export function ReportView() {
               <Download />
               {t("report.download")}
             </Button>
-            <Button variant="secondary" onClick={() => window.print()}>
+            <Button variant="outline" onClick={() => window.print()}>
               <Printer />
               {t("report.print")}
             </Button>
-            <Button variant="secondary" onClick={() => api.verify(report.markdown).then((r) => setVerified(r.valid), () => setVerified(null))}>
+            <Button variant="outline" onClick={() => api.verify(report.markdown).then((r) => setVerified(r.valid), () => setVerified(null))}>
               <BadgeCheck />
               {t("report.verify")}
             </Button>
@@ -181,7 +181,7 @@ export function ReportView() {
             </ButtonLink>
           </div>
           {verified !== null && (
-            <p className={`no-print flex items-center gap-2 text-sm font-semibold ${verified ? "text-accent" : "text-risk"}`} role="status">
+            <p className={`no-print flex items-center gap-2 text-sm font-semibold ${verified ? "text-brand" : "text-risk"}`} role="status">
               {verified ? <BadgeCheck aria-hidden className="size-4" /> : <ShieldAlert aria-hidden className="size-4" />}
               {verified ? t("report.valid") : t("report.invalid")}
             </p>
