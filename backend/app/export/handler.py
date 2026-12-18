@@ -13,7 +13,6 @@ from app.platform import ratelimit
 from app.platform.api import AnalysisRequest, ScenarioParams
 from app.platform.apperr import AppError
 from app.platform.cache import cached
-from app.platform.config import get_settings
 from app.platform.explain import explain
 from app.platform.signing import signed
 from app.simulate.handler import run_scenario
@@ -71,14 +70,13 @@ def _backtest(ds: Dataset) -> tuple[dict | None, str | None]:
 def explain_route(body: ExplainRequest, request: Request) -> dict:
     """Explanation of the analysis. Numbers come from the engine; Claude (when configured)
     only writes the words around them, and fails over to a deterministic template."""
-    s = get_settings()
-    uses_llm = body.mode == "auto" and bool(s.anthropic_api_key) and s.explain_llm
-    ratelimit.enforce(ratelimit.EXPLAIN if uses_llm else ratelimit.ANALYSIS, request)
+    ratelimit.enforce(ratelimit.ANALYSIS, request)
     ds = resolve(body)
     request.state.rows = ds.rows_total
     survival = _survival(ds)
     fc, _ = _forecast(ds)
-    result = explain(survival, fc, body.locale, body.mode)
+    ip = ratelimit.client_ip(request)
+    result = explain(survival, fc, body.locale, body.mode, lambda: ratelimit.EXPLAIN.check(ip) == 0)
     return signed({"analysis_date": ds.analysis_date.isoformat(), "locale": body.locale, **result})
 
 

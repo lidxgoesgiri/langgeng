@@ -8,10 +8,11 @@ import { ScenarioChart } from "@/components/results/scenario-chart";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { Button } from "@/components/ui/button";
 import { RangeField } from "@/components/ui/range-field";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { Forecast } from "@/lib/api/types";
-import { simulate } from "@/lib/engine/simulate";
-import { moneyShort, num, pct, signed } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
+import { costScale, simulate } from "@/lib/engine/simulate";
+import { currencySymbol, money, moneyShort, num, pct, signed } from "@/lib/format";
+import { sourceLabel, useI18n } from "@/lib/i18n";
 import { DEFAULT_SCENARIO, useLab } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
@@ -47,10 +48,15 @@ function Stat({ label, value, note, tone, testId, children }: { label: string; v
 
 export function Simulator({ forecast }: { forecast: Forecast | null }) {
   const { t, locale } = useI18n();
-  const { scenario, setScenario } = useLab();
+  const { scenario, setScenario, data } = useLab();
+  const currency = data?.survival.dataset.currency ?? null;
+  // The month of life the finding points at; the intervention can reach only that month.
+  const finding = data?.survival.finding;
+  const cliff = finding && finding.type !== "stable" ? finding.month : null;
   const basis = forecast?.simulation_basis;
+  const cost = useMemo(() => (basis ? costScale(basis) : null), [basis]);
   const result = useMemo(() => (basis ? simulate(basis, scenario) : null), [basis, scenario]);
-  if (!basis || !result) {
+  if (!basis || !result || !cost) {
     return (
       <section id="simulator" aria-labelledby="sim-title" className="rounded-2xl border border-line bg-surface p-5">
         <h2 id="sim-title" className="text-lg font-semibold">
@@ -80,12 +86,31 @@ export function Simulator({ forecast }: { forecast: Forecast | null }) {
           </h2>
           <p className="text-sm text-ink-3">{t("sim.sub")}</p>
         </div>
-        <Button variant="ghost" onClick={() => setScenario(DEFAULT_SCENARIO)}>
+        <Button variant="ghost" onClick={() => setScenario({ ...DEFAULT_SCENARIO, cost_per_customer: cost.suggested })}>
           <RotateCcw />
           {t("sim.reset")}
         </Button>
       </header>
       <div className="grid gap-3">
+        {cliff !== null && (
+          <div className="grid gap-1.5">
+            <span id="sim-target" className="text-sm font-semibold text-ink">
+              {t("sim.target")}
+            </span>
+            <ToggleGroup
+              type="single"
+              spacing={1}
+              value={scenario.target_age ? "cliff" : "all"}
+              onValueChange={(v) => v && setScenario({ target_age: v === "cliff" ? cliff : null })}
+              aria-labelledby="sim-target"
+              className="w-fit max-w-full flex-wrap rounded-xl bg-surface-2 p-1"
+            >
+              <ToggleGroupItem value="all">{t("sim.target.all")}</ToggleGroupItem>
+              <ToggleGroupItem value="cliff">{t("sim.target.cliff", { m: cliff })}</ToggleGroupItem>
+            </ToggleGroup>
+            <p className="text-xs text-ink-3">{t(scenario.target_age ? "sim.target.hintOn" : "sim.target.hintOff", { m: cliff })}</p>
+          </div>
+        )}
         <RangeField
           label={t("sim.churn")}
           value={scenario.churn_change_pct}
@@ -93,7 +118,13 @@ export function Simulator({ forecast }: { forecast: Forecast | null }) {
           max={60}
           step={1}
           unit="%"
-          hint={t("sim.churnHint")}
+          hint={
+            scenario.churn_change_pct < 0
+              ? t("sim.churnHint.down", { n: -scenario.churn_change_pct })
+              : scenario.churn_change_pct > 0
+                ? t("sim.churnHint.up", { n: scenario.churn_change_pct })
+                : t("sim.churnHint.zero")
+          }
           format={pctLabel}
           onChange={(v) => setScenario({ churn_change_pct: v })}
         />
@@ -111,10 +142,10 @@ export function Simulator({ forecast }: { forecast: Forecast | null }) {
           label={t("sim.cost")}
           value={scenario.cost_per_customer}
           min={0}
-          max={50000}
-          step={500}
-          unit={locale === "id" ? "Rp" : "IDR"}
-          format={(v) => moneyShort(v, locale)}
+          max={Math.max(cost.max, scenario.cost_per_customer)}
+          step={cost.step}
+          unit={currencySymbol(currency, locale).trim() || undefined}
+          format={(v) => money(v, locale, currency, Math.max(0, Math.ceil(-Math.log10(cost.step))))}
           onChange={(v) => setScenario({ cost_per_customer: v })}
         />
         <RangeField
@@ -134,16 +165,16 @@ export function Simulator({ forecast }: { forecast: Forecast | null }) {
         </Stat>
         <Stat
           label={t("sim.mrr")}
-          value={moneyShort(end.mrr_scenario, locale)}
-          note={t("sim.vsBaseline", { delta: `${end.delta_mrr >= 0 ? "+" : "−"}${moneyShort(Math.abs(end.delta_mrr), locale)}` })}
+          value={moneyShort(end.mrr_scenario, locale, currency)}
+          note={t("sim.vsBaseline", { delta: `${end.delta_mrr >= 0 ? "+" : "−"}${moneyShort(Math.abs(end.delta_mrr), locale, currency)}` })}
         >
-          <AnimatedNumber value={end.mrr_scenario} format={(v) => moneyShort(v, locale)} duration={RESULT_TWEEN} />
+          <AnimatedNumber value={end.mrr_scenario} format={(v) => moneyShort(v, locale, currency)} duration={RESULT_TWEEN} />
         </Stat>
         <Stat
           label={t("sim.roi")}
           value={s.roi === null ? t("sim.roiNone") : pct(s.roi, locale, 0)}
           tone={s.roi === null ? undefined : s.roi >= 0 ? "good" : "bad"}
-          note={t("sim.net", { net: `${s.net_gain >= 0 ? "" : "−"}${moneyShort(Math.abs(s.net_gain), locale)}` })}
+          note={t("sim.net", { net: `${s.net_gain >= 0 ? "" : "−"}${moneyShort(Math.abs(s.net_gain), locale, currency)}` })}
         >
           {s.roi !== null && <AnimatedNumber value={s.roi} format={(v) => pct(v, locale, 0)} duration={RESULT_TWEEN} />}
         </Stat>
@@ -166,10 +197,16 @@ export function Simulator({ forecast }: { forecast: Forecast | null }) {
       <details className="text-sm text-ink-2">
         <summary className="min-h-11 cursor-pointer content-center font-semibold text-ink">{t("sim.assumptions")}</summary>
         <ul className="mt-1 list-disc space-y-1 pl-5">
-          <li>{t("fc.assumption", { n: num(basis.new_per_month, locale, 1), source: basis.new_per_month_source ?? "" })}</li>
+          <li>{t("fc.assumption", { n: num(basis.new_per_month, locale, 1), source: sourceLabel(basis.new_per_month_source, t) })}</li>
           <li>{locale === "id" ? "Perubahan churn mengalikan hazard tiap umur selama intervensi berjalan, lalu kembali ke baseline." : "The churn change scales every age's hazard while the intervention runs, then returns to baseline."}</li>
           <li>{locale === "id" ? "Perubahan harga tidak otomatis mengubah churn; masukkan dampaknya lewat slider churn." : "A price change does not move churn by itself; enter its churn effect with the churn slider."}</li>
-          <li>{locale === "id" ? "Biaya dikenakan untuk setiap pelanggan aktif di awal tiap bulan intervensi." : "Cost is charged for every customer active at the start of each intervention month."}</li>
+          <li>
+            {scenario.target_age
+              ? t("sim.target.cost", { m: scenario.target_age })
+              : locale === "id"
+                ? "Biaya dikenakan untuk setiap pelanggan aktif di awal tiap bulan intervensi."
+                : "Cost is charged for every customer active at the start of each intervention month."}
+          </li>
         </ul>
       </details>
     </section>

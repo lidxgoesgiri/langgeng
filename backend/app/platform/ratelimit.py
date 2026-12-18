@@ -55,7 +55,8 @@ def client_ip(request: Request) -> str:
 
 
 ANALYSIS = RateLimiter(capacity=60, per_seconds=60)
-EXPLAIN = RateLimiter(capacity=8, per_seconds=60)
+# Claude calls only: cache hits and template answers never take an EXPLAIN token.
+EXPLAIN = RateLimiter(capacity=20, per_seconds=60)
 
 
 def enforce(limiter: RateLimiter, request: Request) -> None:

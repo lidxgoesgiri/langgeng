@@ -38,6 +38,8 @@ class ScenarioParams(BaseModel):
     cost_per_customer: float = Field(default=0.0, ge=0, le=10_000_000)
     duration_months: int = Field(default=6, ge=1, le=24)
     horizon_months: int = Field(default=12, ge=3, le=24)
+    # Month of customer life the intervention targets (the cliff); None reaches everyone.
+    target_age: int | None = Field(default=None, ge=1, le=36)
 
     @model_validator(mode="after")
     def _duration_fits(self) -> "ScenarioParams":

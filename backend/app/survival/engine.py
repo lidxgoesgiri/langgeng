@@ -4,6 +4,8 @@ survival(t) = survival(t-1) * (1 - churned(t) / at_risk(t)). A customer still ac
 analysis date is right-censored after the last month of life that is fully observed. A churn
 inside a month that is still running at the analysis date is held back the same way, so the
 newest month of every cohort is not biased upward by counting its churners but not its survivors.
+A curve stops before the first month with fewer than MIN_TAIL_AT_RISK customers at risk: the one or
+two customers who joined on the 1st would otherwise draw a 0% or 100% step at the end.
 """
 
 import math
@@ -16,6 +18,7 @@ from app.normalize.dates import churn_month, full_months_between, month_key
 
 Z95 = 1.959963984540054
 SMALL_COHORT = 30
+MIN_TAIL_AT_RISK = 5
 
 
 @dataclass(frozen=True, slots=True)
@@ -96,6 +99,13 @@ def kaplan_meier(spells: list[Spell]) -> list[KMPoint]:
     return curve
 
 
+def trim_tail(curve: list[KMPoint]) -> list[KMPoint]:
+    for i, p in enumerate(curve):
+        if p.month and p.at_risk < MIN_TAIL_AT_RISK:
+            return curve[:i]
+    return curve
+
+
 def median_lifetime(curve: list[KMPoint]) -> int | None:
     """First month where survival drops to 0.5 or below; None when the curve never gets there."""
     for p in curve:
@@ -134,8 +144,8 @@ def cohort_curves(customers: list[Customer], analysis_date: date) -> list[Cohort
     groups: dict[str, list[Spell]] = defaultdict(list)
     for c in customers:
         groups[month_key(c.join)].append(to_spell(c, analysis_date))
-    return [CohortCurve(k, len(v), kaplan_meier(v)) for k, v in sorted(groups.items())]
+    return [CohortCurve(k, len(v), trim_tail(kaplan_meier(v))) for k, v in sorted(groups.items())]
 
 
 def pooled_curve(customers: list[Customer], analysis_date: date) -> list[KMPoint]:
-    return kaplan_meier([to_spell(c, analysis_date) for c in customers])
+    return trim_tail(kaplan_meier([to_spell(c, analysis_date) for c in customers]))

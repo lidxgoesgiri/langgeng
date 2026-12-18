@@ -67,7 +67,7 @@ export function ScenarioChart({ months, startMonth, startActive, height = 220 }:
           stroke={worse ? "var(--risk)" : "var(--brand)"}
           strokeWidth={2.75}
           dot={false}
-          activeDot={{ r: 4, fill: "var(--brand)", stroke: "var(--surface)", strokeWidth: 2 }}
+          activeDot={{ r: 4, fill: worse ? "var(--risk)" : "var(--brand)", stroke: "var(--surface)", strokeWidth: 2 }}
           isAnimationActive={false}
         />
         <Tooltip content={<ScenarioTooltip locale={locale} t={t} />} cursor={{ stroke: "var(--ink-3)", strokeWidth: 1 }} />

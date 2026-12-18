@@ -29,6 +29,8 @@ def test_rate_limiter_refills():
         ("Cohort {cohort} collapses in month {month}.", True),
         ("Cohort {cohort} lost 40% in month {month}.", False),  # digit typed by the model
         ("Cohort {unknown} collapses.", False),  # placeholder the engine did not provide
+        ("Cohort {Cohort} collapses.", False),  # malformed placeholder would print raw
+        ("Cohort {cohort collapses in month {month}.", False),
         ("", False),
     ],
 )
@@ -114,3 +116,40 @@ def test_claude_failure_falls_back(client, monkeypatch):
     r = explain_mod.explain(_survival(client), None, "id", "auto")
     assert r["source"] == "template" and r["fallback_reason"] == "llm_error"
     assert r["headline"] == "Cohort Mar 2026 runtuh di bulan ke-3."
+
+
+def test_cache_hit_skips_the_claude_budget_and_an_empty_budget_answers_with_the_template(
+    client, monkeypatch
+):
+    calls = []
+
+    def reply(kind, facts, locale):
+        calls.append(locale)
+        return {
+            "headline": "{cohort} leaks at month {month}",
+            "summary": "It lost {lost_pct} of customers in month {month}.",
+            "bullets": [],
+            "actions": ["churn_minus_20"],
+            "_model": "claude-opus-5-5",
+        }
+
+    _with_key(monkeypatch, reply)
+    survival = _survival(client)
+    first = explain_mod.explain(survival, None, "en", "auto", lambda: True)
+    again = explain_mod.explain(survival, None, "en", "auto", lambda: pytest.fail("asked"))
+    assert first["source"] == again["source"] == "claude" and again["cached"] is True
+    limited = explain_mod.explain(survival, None, "id", "auto", lambda: False)
+    assert limited["source"] == "template" and limited["fallback_reason"] == "rate_limited"
+    assert calls == ["en"]
+
+
+def test_explain_route_never_answers_429_for_the_claude_budget(client, monkeypatch):
+    from app.platform import ratelimit
+
+    monkeypatch.setattr(ratelimit, "EXPLAIN", RateLimiter(capacity=1, per_seconds=3600))
+    _with_key(monkeypatch, lambda kind, facts, locale: (_ for _ in ()).throw(TimeoutError()))
+    first = client.post("/v1/explain", json=demo("umkm", locale="en"))
+    second = client.post("/v1/explain", json=demo("umkm", locale="id"))
+    assert first.status_code == second.status_code == 200
+    assert first.json()["fallback_reason"] == "llm_error"
+    assert second.json()["fallback_reason"] == "rate_limited"

@@ -3,6 +3,7 @@ from app.ingest.service import Dataset, warning
 from app.survival.engine import SMALL_COHORT, cohort_curves, median_lifetime, pooled_curve
 from app.survival.findings import ANOMALY_RULE, anomalies, headline_finding
 from app.survival.kpis import kpis
+from app.survival.logrank import compare
 
 METHOD = (
     "Kaplan-Meier per monthly join cohort; customers still active are right-censored after their "
@@ -42,5 +43,6 @@ def survival_payload(ds: Dataset) -> dict:
         "anomaly_rule": ANOMALY_RULE,
         "finding": headline_finding(cohorts, pooled),
         "kpis": kpis(ds.customers, ds.analysis_date, table, median),
+        "log_rank": {by: compare(ds.customers, ds.analysis_date, by) for by in ("plan", "segment")},
         "warnings": warnings,
     }

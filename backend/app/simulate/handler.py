@@ -3,7 +3,7 @@ from pydantic import Field
 
 from app.forecast.engine import build_basis, hazard_table, require_history
 from app.ingest.service import resolve
-from app.normalize.dates import add_months, month_key, month_start
+from app.normalize.dates import add_months, forecast_start, month_key
 from app.platform import ratelimit
 from app.platform.api import AnalysisRequest, ScenarioParams
 from app.platform.apperr import INSUFFICIENT_HISTORY, AppError
@@ -30,8 +30,9 @@ def run_scenario(ds, params: ScenarioParams, new_per_month: float | None = None)
         params.cost_per_customer,
         params.duration_months,
         params.horizon_months,
+        params.target_age,
     )
-    start = month_start(ds.analysis_date)
+    start = forecast_start(ds.analysis_date)
     for row in result["months"]:
         row["label"] = month_key(add_months(start, row["month"] - 1))
     return {"params": params.model_dump(), **result}

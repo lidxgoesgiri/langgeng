@@ -1,5 +1,7 @@
 from datetime import date
 
+import pytest
+
 from app.demo.catalog import ANALYSIS_DATE, load_csv
 from app.ingest.csv_guard import Customer, parse_csv
 from app.survival.engine import (
@@ -89,3 +91,55 @@ def test_age_cliff_is_found():
 
 def test_healthy_dataset_stays_quiet():
     assert _finding("saas")["type"] == "stable"
+
+
+def test_tail_months_with_under_five_at_risk_are_cut():
+    from app.survival.engine import KMPoint, trim_tail
+
+    curve = [
+        KMPoint(0, 40, 0, 0, 1.0, 1.0, 1.0),
+        KMPoint(1, 40, 4, 30, 0.9, 0.8, 0.95),
+        KMPoint(2, 6, 1, 4, 0.75, 0.5, 0.9),
+        KMPoint(3, 1, 1, 0, 0.0, 0.0, 0.0),  # one customer who joined on the 1st
+    ]
+    assert [p.month for p in trim_tail(curve)] == [0, 1, 2]
+
+
+@pytest.mark.parametrize(
+    ("x", "df"),
+    [
+        (3.841458820694124, 1),
+        (5.991464547107979, 2),
+        (7.814727903251178, 3),
+        (9.487729036781154, 4),
+    ],
+)
+def test_chi2_tail_matches_the_five_percent_critical_values(x, df):
+    from app.survival.logrank import chi2_sf
+
+    assert chi2_sf(x, df) == pytest.approx(0.05, abs=1e-9)
+
+
+def test_log_rank_two_groups_matches_the_textbook_formula():
+    from app.survival.logrank import log_rank
+
+    a = [Spell(1, True)] * 10 + [Spell(2, True)] * 10 + [Spell(3, False)] * 20
+    b = [Spell(2, True)] * 4 + [Spell(3, False)] * 36
+    r = log_rank({"A": a, "B": b})
+    # Hand computation: months 1 and 2 carry events.
+    o = e = v = 0.0
+    for n1, n2, d1, d2 in [(40, 40, 10, 0), (30, 40, 10, 4)]:
+        n, d = n1 + n2, d1 + d2
+        o += d1
+        e += n1 * d / n
+        v += d * (n - d) / (n - 1) * n1 / n * (1 - n1 / n)
+    assert r["df"] == 1 and r["chi2"] == pytest.approx((o - e) ** 2 / v, abs=1e-3)
+    assert r["p_value"] < 0.001
+
+
+def test_identical_groups_do_not_differ():
+    from app.survival.logrank import log_rank
+
+    same = [Spell(1, True)] * 5 + [Spell(2, True)] * 5 + [Spell(4, False)] * 30
+    r = log_rank({"A": same, "B": list(same), "C": list(same)})
+    assert r["df"] == 2 and r["chi2"] == pytest.approx(0.0, abs=1e-9) and r["p_value"] == 1.0

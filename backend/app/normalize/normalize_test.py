@@ -10,7 +10,7 @@ from app.normalize.dates import (
     parse_iso_date,
     previous_complete_month,
 )
-from app.normalize.money import parse_money
+from app.normalize.money import money_currency, parse_money
 from app.normalize.segments import UNSPECIFIED, normalize_label
 
 
@@ -88,3 +88,30 @@ def test_normalize_label():
     assert normalize_label("") == UNSPECIFIED
     assert normalize_label(None) == UNSPECIFIED
     assert len(normalize_label("x" * 100)) == 40
+
+
+@pytest.mark.parametrize(
+    ("text", "value", "currency"),
+    [
+        ("Rp 99.000", 99000.0, "IDR"),
+        ("$29.99", 29.99, "USD"),
+        ("US$ 1,250.50", 1250.5, "USD"),
+        ("29 EUR", 29.0, "EUR"),
+        ("€29,99", 29.99, "EUR"),
+        ("£12", 12.0, "GBP"),
+        ("99000", 99000.0, None),
+    ],
+)
+def test_currency_marker_is_read_and_stripped(text, value, currency):
+    assert parse_money(text) == value
+    assert money_currency(text) == currency
+
+
+def test_csv_currency_is_the_most_common_marker():
+    from app.ingest.csv_guard import parse_csv
+
+    csv = (
+        "customer_id,join_date,monthly_value\na,2026-01-05,$29\nb,2026-02-05,$49\nc,2026-02-07,19\n"
+    )
+    assert parse_csv(csv, 100).currency == "USD"
+    assert parse_csv(csv.replace("$", ""), 100).currency is None

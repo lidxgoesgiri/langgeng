@@ -48,6 +48,14 @@ def test_price_change_moves_mrr_not_customers():
     assert r["months"][0]["mrr_scenario"] == pytest.approx(r["months"][0]["mrr_baseline"] * 1.1)
 
 
+def test_targeted_intervention_reaches_only_that_month_of_life():
+    hit = simulate(BASIS, -50.0, 0.0, 10.0, 1, 2, target_age=2)  # the 100 enter month 2 now
+    assert hit["months"][0]["active_scenario"] == pytest.approx(95.0)
+    assert hit["months"][0]["cost"] == pytest.approx(1000.0)
+    miss = simulate(BASIS, -50.0, 0.0, 10.0, 1, 2, target_age=3)  # nobody enters month 3 yet
+    assert miss["months"][0]["customers_saved"] == 0 and miss["months"][0]["cost"] == 0.0
+
+
 def test_parity_fixture_matches_engine():
     """The browser engine replays these cases; regenerate with `uv run python cmd/export_demo.py`."""
     cases = json.loads(PARITY.read_text(encoding="utf-8"))
@@ -61,6 +69,7 @@ def test_parity_fixture_matches_engine():
             p["cost_per_customer"],
             p["duration_months"],
             p["horizon_months"],
+            p.get("target_age"),
         )
         assert result["months"] == case["expected"]["months"]
         assert result["summary"] == case["expected"]["summary"]

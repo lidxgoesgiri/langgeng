@@ -6,7 +6,7 @@ import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { ApiError, api } from "@/lib/api/client";
 import type { Report } from "@/lib/api/types";
-import { moneyShort } from "@/lib/format";
+import { money } from "@/lib/format";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { readSavedLab, sourceBody } from "@/lib/store";
 import { downloadText } from "@/lib/utils";
@@ -81,10 +81,22 @@ function Markdown({ text }: { text: string }) {
   return <div className="num text-[15px] leading-relaxed">{out}</div>;
 }
 
+/** A copy of the report with its first digit changed (the signature line stays), to show that
+ *  verification catches a one-character edit. */
+function tamper(markdown: string): { text: string; from: string; to: string } | null {
+  const end = markdown.lastIndexOf("Signature:");
+  const i = markdown.slice(0, end < 0 ? undefined : end).search(/\d/);
+  if (i < 0) return null;
+  const from = markdown[i];
+  const to = String((Number(from) + 1) % 10);
+  return { text: markdown.slice(0, i) + to + markdown.slice(i + 1), from, to };
+}
+
 export function ReportView() {
   const { t, locale } = useI18n();
   const [state, setState] = useState<{ status: "loading" | "ready" | "error" | "missing"; report?: Report; error?: ApiError }>({ status: "loading" });
   const [verified, setVerified] = useState<boolean | null>(null);
+  const [tampered, setTampered] = useState<{ from: string; to: string; valid: boolean } | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [saved, setSaved] = useState<ReturnType<typeof readSavedLab>>(null);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- sessionStorage only exists after hydration
@@ -114,6 +126,7 @@ export function ReportView() {
   const retry = () => {
     setState({ status: "loading" });
     setVerified(null);
+    setTampered(null);
     setAttempt((x) => x + 1);
   };
   const sc = saved?.scenario;
@@ -127,7 +140,7 @@ export function ReportView() {
             {t("report.scenario", {
               churn: `${sc.churn_change_pct > 0 ? "+" : ""}${sc.churn_change_pct}%`,
               price: `${sc.price_change_pct > 0 ? "+" : ""}${sc.price_change_pct}%`,
-              cost: moneyShort(sc.cost_per_customer, locale),
+              cost: money(sc.cost_per_customer, locale, saved?.currency ?? null),
               duration: sc.duration_months,
             })}
           </p>
@@ -172,9 +185,21 @@ export function ReportView() {
               <Printer />
               {t("report.print")}
             </Button>
-            <Button variant="outline" onClick={() => api.verify(report.markdown).then((r) => setVerified(r.valid), () => setVerified(null))}>
+            <Button variant="outline" onClick={() => { setTampered(null); api.verify(report.markdown).then((r) => setVerified(r.valid), () => setVerified(null)); }}>
               <BadgeCheck />
               {t("report.verify")}
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => {
+                const copy = tamper(report.markdown);
+                if (!copy) return;
+                setVerified(null);
+                api.verify(copy.text).then((r) => setTampered({ from: copy.from, to: copy.to, valid: r.valid }), () => setTampered(null));
+              }}
+            >
+              <ShieldAlert />
+              {t("report.tamper")}
             </Button>
             <ButtonLink href="/lab" variant="ghost">
               {t("report.back")}
@@ -184,6 +209,12 @@ export function ReportView() {
             <p className={`no-print flex items-center gap-2 text-sm font-semibold ${verified ? "text-brand" : "text-risk"}`} role="status">
               {verified ? <BadgeCheck aria-hidden className="size-4" /> : <ShieldAlert aria-hidden className="size-4" />}
               {verified ? t("report.valid") : t("report.invalid")}
+            </p>
+          )}
+          {tampered && (
+            <p className={`no-print flex items-center gap-2 text-sm font-semibold ${tampered.valid ? "text-brand" : "text-risk"}`} role="status">
+              <ShieldAlert aria-hidden className="size-4 shrink-0" />
+              {t(tampered.valid ? "report.tamperMissed" : "report.tamperCaught", { from: tampered.from, to: tampered.to })}
             </p>
           )}
           <article className="rounded-2xl border border-line bg-surface p-5 sm:p-8">

@@ -6,11 +6,12 @@ and how to fix it, so a messy export still produces an analysis (partial success
 
 import csv
 import io
+from collections import Counter
 from dataclasses import dataclass, field
 from datetime import date
 
 from app.normalize.dates import looks_day_first, parse_iso_date
-from app.normalize.money import parse_money
+from app.normalize.money import money_currency, parse_money
 from app.normalize.segments import normalize_label
 
 REQUIRED = ("customer_id", "join_date", "monthly_value")
@@ -86,6 +87,7 @@ class ParseResult:
     ignored_columns: list[str] = field(default_factory=list)
     missing_required: list[str] = field(default_factory=list)
     delimiter: str = ","
+    currency: str | None = None  # most common currency marker on valid values; None if plain
 
 
 def _canonical(header: str) -> str:
@@ -139,6 +141,7 @@ def parse_csv(text: str, max_rows: int) -> ParseResult:
         return result
 
     seen: set[str] = set()
+    currencies: Counter[str] = Counter()
 
     def cell(fields: list[str], name: str) -> str:
         i = index.get(name)
@@ -261,6 +264,8 @@ def parse_csv(text: str, max_rows: int) -> ParseResult:
             continue
         assert join is not None and value is not None
         seen.add(cid)
+        if marked := money_currency(raw_value):
+            currencies[marked] += 1
         result.customers.append(
             Customer(
                 customer_id=cid,
@@ -272,4 +277,5 @@ def parse_csv(text: str, max_rows: int) -> ParseResult:
                 last_active=last_active,
             )
         )
+    result.currency = currencies.most_common(1)[0][0] if currencies else None
     return result
