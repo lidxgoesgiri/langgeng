@@ -100,7 +100,11 @@ export function SiteHeader() {
             aria-pressed={dark}
             className="grid size-11 place-items-center rounded-lg text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink"
           >
-            {dark ? <Sun className="size-5" /> : <Moon className="size-5" />}
+            {/* Both icons stay mounted so the swap can cross-fade and turn a quarter. */}
+            <span className="grid size-5 *:col-start-1 *:row-start-1 *:size-5 *:transition-[opacity,rotate] *:duration-200 *:ease-out">
+              <Sun className={cn(dark ? "rotate-0 opacity-100" : "-rotate-90 opacity-0")} />
+              <Moon className={cn(dark ? "rotate-90 opacity-0" : "rotate-0 opacity-100")} />
+            </span>
           </button>
         </HeaderTip>
       </div>

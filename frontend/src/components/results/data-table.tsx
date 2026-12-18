@@ -49,7 +49,7 @@ export function DataTable({ caption, columns, rows, filename }: { caption: strin
                     type="button"
                     onClick={() => setSort((s) => ({ key: c.key, dir: s?.key === c.key && s.dir === 1 ? -1 : 1 }))}
                     aria-label={t("chart.sortBy", { col: c.label })}
-                    className={`inline-flex min-h-11 w-full items-center gap-1 px-3 font-semibold text-ink-2 ${c.numeric ? "justify-end" : ""}`}
+                    className={`inline-flex min-h-11 w-full items-center gap-1 px-3 font-semibold text-ink-2 transition-colors duration-150 hover:text-ink ${c.numeric ? "justify-end" : ""}`}
                   >
                     {c.label}
                     <ArrowDownUp className="size-3.5 text-ink-3" aria-hidden />

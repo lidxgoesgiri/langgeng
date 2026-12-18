@@ -1,6 +1,8 @@
 "use client";
 
 import { CircleCheck, Info, LoaderCircle, Sparkles, TriangleAlert, X } from "lucide-react";
+import { useReducedMotion } from "motion/react";
+import * as m from "motion/react-m";
 import Link from "next/link";
 
 import { ChartCard } from "@/components/results/chart-card";
@@ -109,6 +111,7 @@ export function DatasetBar({ meta, source, survival }: { meta: DemoMeta | null; 
 export function AttentionBanner({ finding }: { finding: Finding }) {
   const { t, locale } = useI18n();
   const { setScenario } = useLab();
+  const reduce = useReducedMotion();
   const stable = finding.type === "stable";
   const sentence = t(`banner.${finding.type}` as MessageKey, {
     cohort: monthLabel(finding.cohort, locale),
@@ -121,9 +124,12 @@ export function AttentionBanner({ finding }: { finding: Finding }) {
     focusSimulator();
   };
   return (
-    <section
+    <m.section
       aria-labelledby="banner-label"
-      className={cn("flex animate-in flex-col gap-3 rounded-2xl border p-4 duration-300 fade-in-0 slide-in-from-top-1 sm:flex-row sm:items-center", stable ? "border-brand/40 bg-brand-soft" : "border-risk/40 bg-risk-soft")}
+      initial={reduce ? false : { opacity: 0, y: -8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+      className={cn("flex flex-col gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center", stable ? "border-brand/40 bg-brand-soft" : "border-risk/40 bg-risk-soft")}
     >
       {stable ? <CircleCheck aria-hidden className="size-6 shrink-0 text-brand" /> : <TriangleAlert aria-hidden className="size-6 shrink-0 text-risk" />}
       <div className="grid flex-1 gap-0.5">
@@ -135,7 +141,7 @@ export function AttentionBanner({ finding }: { finding: Finding }) {
       <Button size="lg" onClick={act} className="shrink-0">
         {stable ? t("banner.actionStable") : t("banner.action")}
       </Button>
-    </section>
+    </m.section>
   );
 }
 

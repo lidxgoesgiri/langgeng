@@ -1,6 +1,8 @@
 "use client";
 
 import { ArrowRight, CircleCheck, Circle, Download, LineChart, ShieldCheck, SlidersHorizontal } from "lucide-react";
+import { stagger, useReducedMotion, type Variants } from "motion/react";
+import * as m from "motion/react-m";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -18,8 +20,20 @@ const CARDS = {
   saas: { name: "KasirKu", kind: { en: "Small SaaS", id: "SaaS kecil" }, rows: 1362, desc: { en: "Point-of-sale app for small shops. Healthy, steady retention: the lab stays calm.", id: "Aplikasi kasir toko kecil. Retensi sehat dan stabil: lab tetap tenang." } },
 } as const;
 
+// Rise 16 px and fade in once when seen; lists bring their items in 100 ms apart. Under reduced
+// motion the same states apply instantly (the HTML starts hidden, so the end state still has to be set).
+const rise = (instant: boolean): Variants => ({
+  hidden: { opacity: 0, y: 16 },
+  shown: { opacity: 1, y: 0, transition: instant ? { duration: 0 } : { duration: 0.4, ease: [0.22, 1, 0.36, 1] } },
+});
+const list = (instant: boolean): Variants => ({ hidden: {}, shown: { transition: { delayChildren: instant ? 0 : stagger(0.1) } } });
+const seen = { once: true, amount: 0.3 } as const;
+
 export function LandingView() {
   const { t, locale } = useI18n();
+  const reduce = !!useReducedMotion();
+  const item = rise(reduce);
+  const group = list(reduce);
   const [demo, setDemo] = useState<DemoBundle | null>(null);
   useEffect(() => {
     void loadDemo("umkm").then(setDemo);
@@ -29,14 +43,14 @@ export function LandingView() {
   return (
     <div className="mx-auto grid max-w-7xl gap-16 px-4 py-10 sm:px-6 sm:py-14">
       <section className="grid items-center gap-8 lg:grid-cols-[1fr_1.1fr]">
-        <div className="grid animate-in gap-5 duration-500 fill-mode-backwards fade-in-0 slide-in-from-bottom-2">
+        <div className="grid gap-5">
           <p className="text-sm font-bold uppercase tracking-wider text-brand">{t("landing.eyebrow")}</p>
           <h1 className="text-4xl font-bold leading-[1.08] tracking-tight text-balance sm:text-5xl">{t("landing.title")}</h1>
           <p className="max-w-xl text-lg text-ink-2">{t("landing.sub")}</p>
           <div className="flex flex-wrap gap-3">
             <ButtonLink href="/lab?dataset=umkm" size="lg">
               {t("landing.ctaDemo")}
-              <ArrowRight />
+              <ArrowRight className="transition-transform duration-300 ease-[cubic-bezier(0.36,-0.4,0.3,1)] group-hover/button:translate-x-1" />
             </ButtonLink>
             <ButtonLink href="#upload" variant="outline" size="lg">
               {t("landing.ctaUpload")}
@@ -55,7 +69,7 @@ export function LandingView() {
             </ol>
           </div>
         </div>
-        <figure className="m-0 grid animate-in gap-3 rounded-2xl border border-line bg-surface p-4 shadow-sm delay-150 duration-500 fill-mode-backwards fade-in-0 slide-in-from-bottom-3 sm:p-5">
+        <figure className="m-0 grid gap-3 rounded-2xl border border-line bg-surface p-4 shadow-sm sm:p-5">
           <div className="flex items-start gap-3 rounded-xl bg-risk-soft px-3 py-2.5">
             <span aria-hidden className="mt-1.5 size-2.5 shrink-0 rounded-full bg-risk" />
             <p className="num flex-1 text-sm font-semibold sm:text-base">{t("landing.heroBanner", { pct: lost })}</p>
@@ -65,7 +79,7 @@ export function LandingView() {
           </div>
           <div aria-label={t("landing.heroCaption")} role="img">
             {demo && finding ? (
-              <SurvivalChart cohorts={demo.survival.cohorts} highlight="2026-03" finding={finding} height={280} compact />
+              <SurvivalChart cohorts={demo.survival.cohorts} highlight="2026-03" finding={finding} height={280} compact reveal="hero" />
             ) : (
               <div className="skeleton h-[280px]" />
             )}
@@ -81,15 +95,15 @@ export function LandingView() {
           </h2>
           <p className="text-ink-2">{t("landing.datasetsSub")}</p>
         </div>
-        <ul className="grid gap-4 md:grid-cols-3">
+        <m.ul variants={group} initial="hidden" whileInView="shown" viewport={seen} className="grid gap-4 md:grid-cols-3">
           {DEMO_IDS.map((id) => {
             const c = CARDS[id];
             const name = typeof c.name === "string" ? c.name : c.name[locale];
             return (
-              <li key={id}>
+              <m.li key={id} variants={item} data-reveal>
                 <Link
                   href={`/lab?dataset=${id}`}
-                  className="group grid h-full content-start gap-2 rounded-2xl border border-line bg-surface p-5 transition-[translate,border-color] duration-200 hover:-translate-y-1 hover:border-brand focus-visible:-translate-y-1"
+                  className="group grid h-full content-start gap-2 rounded-2xl border border-line bg-surface p-5 transition-[translate,border-color] duration-200 ease-out hover:-translate-y-0.5 hover:border-brand focus-visible:-translate-y-0.5"
                 >
                   <span className="flex items-center justify-between gap-2">
                     <span className="text-xs font-semibold uppercase tracking-wide text-ink-3">{c.kind[locale]}</span>
@@ -103,13 +117,22 @@ export function LandingView() {
                     <ArrowRight aria-hidden className="size-4 transition-transform duration-200 group-hover:translate-x-1" />
                   </span>
                 </Link>
-              </li>
+              </m.li>
             );
           })}
-        </ul>
+        </m.ul>
       </section>
 
-      <section id="upload" aria-labelledby="upload-title" className="grid gap-5 lg:grid-cols-[1fr_1.2fr] lg:items-center">
+      <m.section
+        id="upload"
+        aria-labelledby="upload-title"
+        variants={item}
+        initial="hidden"
+        whileInView="shown"
+        viewport={seen}
+        data-reveal
+        className="grid gap-5 lg:grid-cols-[1fr_1.2fr] lg:items-center"
+      >
         <div className="grid gap-2">
           <h2 id="upload-title" className="text-2xl font-bold tracking-tight">
             {t("landing.uploadTitle")}
@@ -124,21 +147,21 @@ export function LandingView() {
           </a>
         </div>
         <UploadFlow />
-      </section>
+      </m.section>
 
-      <section className="grid gap-4 md:grid-cols-3">
+      <m.section variants={group} initial="hidden" whileInView="shown" viewport={seen} className="grid gap-4 md:grid-cols-3">
         {[
           { icon: LineChart, title: t("landing.how1Title"), body: t("landing.how1") },
           { icon: ShieldCheck, title: t("landing.how2Title"), body: t("landing.how2") },
           { icon: SlidersHorizontal, title: t("landing.how3Title"), body: t("landing.how3") },
         ].map(({ icon: Icon, title, body }) => (
-          <div key={title} className="grid content-start gap-2 rounded-2xl border border-line bg-surface p-5">
+          <m.div key={title} variants={item} data-reveal className="grid content-start gap-2 rounded-2xl border border-line bg-surface p-5">
             <Icon aria-hidden className="size-5 text-brand" />
             <h3 className="font-bold">{title}</h3>
             <p className="text-sm text-ink-2">{body}</p>
-          </div>
+          </m.div>
         ))}
-      </section>
+      </m.section>
     </div>
   );
 }

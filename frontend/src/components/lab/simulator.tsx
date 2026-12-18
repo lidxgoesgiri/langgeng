@@ -22,7 +22,7 @@ function useFlash(value: string) {
     if (prev.current === value) return;
     prev.current = value;
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    ref.current?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, easing: "ease-out", pseudoElement: "::before" });
+    ref.current?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, easing: "cubic-bezier(0.22, 1, 0.36, 1)", pseudoElement: "::before" });
   }, [value]);
   return ref;
 }

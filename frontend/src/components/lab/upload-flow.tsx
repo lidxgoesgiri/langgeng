@@ -1,6 +1,8 @@
 "use client";
 
-import { FileUp, LoaderCircle } from "lucide-react";
+import { CircleCheck, FileUp, LoaderCircle } from "lucide-react";
+import { useReducedMotion } from "motion/react";
+import * as m from "motion/react-m";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type DragEvent } from "react";
 
@@ -18,6 +20,7 @@ const MAX_BYTES = 4 * 1024 * 1024;
 export function UploadFlow({ compact = false, onAnalysed }: { compact?: boolean; onAnalysed?: (name: string) => void }) {
   const { t, locale } = useI18n();
   const router = useRouter();
+  const reduce = useReducedMotion();
   const input = useRef<HTMLInputElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const [drag, setDrag] = useState(false);
@@ -86,9 +89,9 @@ export function UploadFlow({ compact = false, onAnalysed }: { compact?: boolean;
           onDragLeave={() => setDrag(false)}
           onDrop={onDrop}
           data-drag={drag}
-          className="group grid place-items-center gap-3 rounded-2xl border-2 border-dashed border-line bg-surface px-6 py-8 text-center transition-colors hover:border-ink-3 data-[drag=true]:border-brand data-[drag=true]:bg-brand-soft"
+          className="group grid place-items-center gap-3 rounded-2xl border-2 border-dashed border-line bg-surface px-6 py-8 text-center transition-[scale,border-color,background-color] duration-200 ease-out hover:border-ink-3 data-[drag=true]:scale-[1.01] data-[drag=true]:border-brand data-[drag=true]:bg-brand-soft"
         >
-          <span className="grid size-12 place-items-center rounded-full bg-surface-2 text-ink-3 transition-[translate,color,background-color] duration-200 group-hover:-translate-y-0.5 group-hover:text-brand group-data-[drag=true]:-translate-y-1 group-data-[drag=true]:bg-surface group-data-[drag=true]:text-brand">
+          <span className="grid size-12 place-items-center rounded-full bg-surface-2 text-ink-3 transition-colors duration-200 group-hover:text-brand group-data-[drag=true]:bg-surface group-data-[drag=true]:text-brand">
             <FileUp aria-hidden className="size-6" />
           </span>
           <Button ref={opener} variant="outline" size="lg" onClick={() => input.current?.click()}>
@@ -142,7 +145,12 @@ export function UploadFlow({ compact = false, onAnalysed }: { compact?: boolean;
         )}
         {report && (
           <div className="grid gap-4">
-            <p className="text-base font-semibold" role="status">
+            <p className="flex items-center gap-2 text-base font-semibold" role="status">
+              {report.rows_valid > 0 && (
+                <m.span initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.15, ease: "easeOut" }} className="shrink-0">
+                  <CircleCheck aria-hidden className="size-5 text-brand" />
+                </m.span>
+              )}
               {report.rows_valid > 0
                 ? t("upload.ok", { valid: num(report.rows_valid, locale), total: num(report.rows_total, locale) })
                 : t("upload.allBad", { total: num(report.rows_total, locale) })}
