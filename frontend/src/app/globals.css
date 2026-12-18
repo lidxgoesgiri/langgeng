@@ -290,14 +290,28 @@ table,
   max-width: 100%;
 }
 @media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
+  @supports (animation-timeline: view()) and (animation-range: cover 1% cover 40%) {
     .scrub-title { view-timeline-name: --heading; }
     .scrub-word {
-      animation: read-word auto linear both;
+      animation: lift-word auto cubic-bezier(.33,.67,.67,1) both;
       animation-timeline: --heading;
     }
-    h1.scrub-title .scrub-word { animation-direction: reverse; animation-timeline: scroll(root block); }
+    .scrub-word:first-child { animation-name: wipe-word; }
+    h1.scrub-title .scrub-word {
+      animation: read-word auto linear reverse both;
+      animation-timeline: scroll(root block);
+    }
   }
+}
+/* Wipe the opening word, then lift the rest through their own baselines.
+   The small bleed keeps accents and descenders intact at full reveal. */
+@keyframes wipe-word {
+  from { opacity: 0.7; clip-path: inset(-5% 100% -5% -5%); }
+  to { opacity: 1; clip-path: inset(-5%); }
+}
+@keyframes lift-word {
+  from { opacity: 0.7; transform: translateY(0.95em); clip-path: inset(-5% -5% 100% -5%); }
+  to { opacity: 1; transform: translateY(0); clip-path: inset(-5%); }
 }
 @keyframes read-word {
   from { opacity: 0.7; transform: translateY(0.38em); }
@@ -314,7 +328,7 @@ table,
 .ribbon-track {
   display: flex;
   width: max-content;
-  animation: ribbon-loop 48s linear infinite;
+  animation: ribbon-loop 36s linear infinite;
 }
 .ribbon-group {
   --gap: clamp(3rem, 6vw, 5rem);
@@ -353,28 +367,29 @@ table,
 .ambient-field::before, .ambient-field::after {
   content: "";
   position: absolute;
-  width: min(105vw, 60rem);
+  width: clamp(32rem, 102vw, 60rem);
   aspect-ratio: 1;
   border-radius: 50%;
   background: radial-gradient(closest-side, var(--glow), transparent);
-  animation: ambient-drift 24s ease-in-out infinite alternate;
+  animation: ambient-drift 14s ease-in-out infinite alternate;
 }
 .ambient-field::before {
-  --glow: rgb(48 162 121 / 9%);
-  top: -24%;
+  --glow: rgb(48 162 121 / 20%);
+  top: max(-24%, -11rem);
+  animation-delay: -5s;
   left: -16%;
 }
 .ambient-field::after {
-  --glow: rgb(219 156 79 / 9%);
-  bottom: -30%;
+  --glow: rgb(227 158 74 / 17%);
+  bottom: max(-30%, -12rem);
   right: -15%;
-  animation-duration: 31s;
-  animation-delay: -14s;
+  animation-duration: 18s;
+  animation-delay: -9s;
   animation-direction: alternate-reverse;
 }
 @keyframes ambient-drift {
-  from { transform: translate3d(-5%, 0, 0); opacity: 0.65; }
-  to { transform: translate3d(18%, 12%, 0); opacity: 1; }
+  from { transform: translate3d(-10%, -5%, 0); opacity: 0.72; }
+  to { transform: translate3d(22%, 15%, 0); opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce), print {
   .scrub-word, .typing-caret, .ambient-field::before, .ambient-field::after, .ribbon-track {
@@ -382,6 +397,7 @@ table,
     transform: none !important;
     opacity: 1 !important;
   }
+  .scrub-word { clip-path: none !important; }
   .ambient-field, .typing-caret, .ribbon-group[aria-hidden] { display: none; }
   .section-ribbon { mask-image: none; }
   .ribbon-track { width: auto; }

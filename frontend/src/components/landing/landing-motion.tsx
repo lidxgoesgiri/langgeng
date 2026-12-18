@@ -19,7 +19,7 @@ export function ScrubHeading({
   const hero = Tag === "h1";
   useEffect(() => {
     // Older browsers without view timelines share Motion's frame-scheduled scroll listener.
-    if (CSS.supports("animation-timeline: view()")) return;
+    if (CSS.supports("animation-timeline: view()") && CSS.supports("animation-range: cover 1% cover 40%")) return;
     const target = ref.current!;
     const nodes = Array.from(target.querySelectorAll<HTMLElement>(".scrub-word"));
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -30,12 +30,18 @@ export function ScrubHeading({
       stop = scroll((progress) => {
         const phase = hero ? 1 - progress : progress;
         nodes.forEach((node, i) => {
-          const start = (i / Math.max(1, nodes.length - 1)) * 0.48;
-          const amount = Math.min(1, Math.max(0, (phase - start) / 0.52));
+          const start = (i / Math.max(1, nodes.length - 1)) * (hero ? 0.34 : 0.5);
+          const t = Math.min(1, Math.max(0, (phase - start) / (hero ? 0.66 : 0.5)));
+          const amount = hero ? t : 1 - (1 - t) ** 2;
           node.style.opacity = String(0.7 + amount * 0.3);
-          node.style.transform = "translateY(" + (1 - amount) * 0.38 + "em)";
+          const lift = hero ? 0.38 : i === 0 ? 0 : 0.95;
+          node.style.transform = `translateY(${(1 - amount) * lift}em)`;
+          if (!hero) {
+            const edge = (1 - amount) * 105 - 5;
+            node.style.clipPath = i === 0 ? `inset(-5% ${edge}% -5% -5%)` : `inset(-5% -5% ${edge}% -5%)`;
+          }
         });
-      }, { target, offset: hero ? ["start 105px", "end 65px"] : ["start end", "end 0.69"] });
+      }, { target, offset: hero ? ["start 105px", "end 65px"] : ["start 0.98", "end 0.60"] });
     };
     sync();
     media.addEventListener("change", sync);
@@ -50,11 +56,11 @@ export function ScrubHeading({
       {words.map((word, i) => {
         const order = i / Math.max(1, words.length - 1);
         // The hero is already on screen. Scrub its exit instead of hiding it at scroll zero.
-        const start = hero ? (1 - order) * 38 : 1 + order * 15;
+        const start = hero ? (1 - order) * 38 : 2 + order * 19;
         return (
           <Fragment key={i}>
             {i > 0 && " "}
-            <span className="scrub-word" style={{ animationRange: hero ? `${start}px ${start + 75}px` : `cover ${start}% cover ${start + 17}%` }}>{word}</span>
+            <span className="scrub-word" style={{ animationRange: hero ? `${start}px ${start + 75}px` : `cover ${start}% cover ${start + 19}%` }}>{word}</span>
           </Fragment>
         );
       })}

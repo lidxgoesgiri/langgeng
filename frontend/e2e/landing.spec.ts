@@ -48,6 +48,8 @@ test("heading words follow scroll in both directions", async ({ page }) => {
     return words[0] - words[words.length - 1];
   }).toBeGreaterThan(0.1);
   const partial = await opacity();
+  await expect(title.locator(".scrub-word").first()).toHaveCSS("animation-name", "wipe-word");
+  await expect(title.locator(".scrub-word").last()).toHaveCSS("animation-name", "lift-word");
   await place(0.5);
   await expect(title.locator(".scrub-word").last()).toHaveCSS("opacity", "1");
   await place(0.86);
@@ -58,6 +60,7 @@ test("the ribbon loops seamlessly and stops with reduced motion", async ({ page 
   const ribbon = page.locator(".section-ribbon");
   await expect(ribbon.getByRole("link")).toHaveCount(6);
   const track = ribbon.locator(".ribbon-track");
+  await expect(track).toHaveCSS("animation-duration", "36s");
   const jump = await track.evaluate(el => {
     const animation = el.getAnimations()[0];
     animation.pause();
