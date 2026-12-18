@@ -229,3 +229,57 @@ table,
     color: #000;
   }
 }
+
+.typing-caret {
+  display: inline-block;
+  height: 0.88em;
+  width: 0.065em;
+  margin-left: 0.045em;
+  vertical-align: -0.07em;
+  background: currentColor;
+  animation: caret-blink 1s steps(2, jump-none) infinite;
+}
+@keyframes caret-blink {
+  to { opacity: 0; }
+}
+
+.tour-chapter {
+  @apply relative grid grid-cols-1 items-center gap-8 border-t border-line py-16 lg:min-h-[min(79svh,820px)] lg:grid-cols-[0.88fr_1.12fr] lg:gap-20 lg:py-24;
+}
+.tour-reverse {
+  @apply lg:grid-cols-[1.12fr_0.88fr];
+}
+.tour-reverse .tour-copy {
+  @apply lg:col-start-2 lg:row-start-1;
+}
+.tour-copy, .tour-scene {
+  @apply grid min-w-0 content-center gap-5 text-lg leading-relaxed text-ink-2;
+}
+.tour-scene {
+  @apply min-h-[52svh] py-10 lg:min-h-[72svh];
+}
+.tour-title {
+  @apply text-balance text-[clamp(2.1rem,4vw,3.75rem)] leading-[1.04] font-bold tracking-tight text-ink;
+}
+.tour-stat {
+  @apply tabular-nums text-[clamp(3.6rem,7vw,6.5rem)] leading-none font-bold tracking-tighter;
+}
+.tour-kicker {
+  @apply text-sm font-semibold tracking-wider text-brand uppercase;
+}
+.tour-link {
+  @apply inline-flex min-h-11 w-fit items-center gap-2 text-base font-bold text-brand underline-offset-4 hover:underline;
+}
+.tour-link svg {
+  @apply size-4;
+}
+.tour-panel {
+  @apply min-w-0 rounded-2xl border border-line bg-surface p-4 shadow-sm sm:p-7;
+}
+.heat-row {
+  @apply grid w-full grid-cols-[5.3em_repeat(6,1fr)] items-center gap-0.5 px-1 py-1 text-center text-[11px] font-semibold sm:gap-1 sm:px-2 sm:text-sm;
+}
+@media (max-height: 620px) and (max-width: 1023px) {
+  #story > .sticky { position: static; }
+  .tour-scene { min-height: auto; }
+}
