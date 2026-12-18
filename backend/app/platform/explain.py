@@ -211,6 +211,8 @@ SYSTEM_PROMPT = """You write the explanation panel of Langgeng, a retention lab 
 
 A statistical engine has already computed every number. You never write a digit yourself. Refer to a number only through its placeholder, written exactly as {name} from the facts you receive; the server fills them in. Text containing any digit outside a placeholder is discarded.
 
+Each fact comes with what it measures. Use every number only in that meaning and never merge two facts into a claim they do not make: a denominator is not an extra group of customers, and a business-wide figure does not belong to one cohort.
+
 Write plainly and specifically: say who is leaving, when, and what it costs if nothing changes. No hype, no greetings, no hedging filler, no markdown. The headline states the finding in at most twelve words. The summary is at most two sentences. Give two or three short bullets that add context the summary did not cover. Then pick one or two action ids from the allowed list that best answer the finding."""
 
 SCHEMA = {
@@ -230,13 +232,49 @@ _cache_lock = threading.Lock()
 _CACHE_MAX = 256
 
 
+# What each fact measures, sent next to its value so the model cannot misread a number.
+# Written without digits on purpose: a digit the model copies from here would fail the guard.
+MEANINGS: dict[str, str] = {
+    "active_customers": "customers active on the analysis date",
+    "monthly_churn": "share of the customers active at the start of the last complete calendar month who left before it ended",
+    "mrr": "monthly recurring revenue of all active customers",
+    "mrr_at_risk": "revenue expected to be lost next month across all active customers (each customer's monthly value times their churn hazard); business-wide, not tied to any one cohort",
+    "median_lifetime": "month of customer life by which half of all customers have left (pooled Kaplan–Meier), or a note that this is not reached yet",
+    "cohort": "join month of the cohort the finding is about",
+    "lost_customers": "of the {at_risk}, the customers who left during that month",
+    "lost_pct": "{lost_customers} divided by {at_risk}",
+    "ratio": "{lost_pct} divided by {comparison_pct}",
+    "avg_churn": "average share of customers lost per month of life, across all cohorts",
+    "forecast_month": "last month of the six-month forecast",
+    "forecast_active": "expected number of active customers in {forecast_month}",
+    "forecast_low": "lower end of the eighty percent prediction interval for {forecast_month}",
+    "forecast_high": "upper end of the eighty percent prediction interval for {forecast_month}",
+}
+MEANINGS_BY_KIND: dict[str, dict[str, str]] = {
+    "cohort_spike": {
+        "month": "month of customer life, counted from the join date, in which the {cohort} cohort's loss stands out against other cohorts",
+        "at_risk": "customers of the {cohort} cohort still active at the start of month {month} of their life; the denominator of {lost_pct}, not an extra group at risk",
+        "comparison_pct": "the same monthly loss rate for all other cohorts at the same month of life",
+    },
+    "age_spike": {
+        "month": "month of customer life, counted from the join date, that is a cliff for every cohort",
+        "at_risk": "customers of all cohorts still active at the start of month {month} of their life; the denominator of {lost_pct}, not an extra group at risk",
+        "comparison_pct": "the loss rate in the two months of life on each side of month {month}, all cohorts",
+    },
+}
+
+
+def meaning(kind: str, key: str) -> str:
+    return MEANINGS_BY_KIND.get(kind, {}).get(key) or MEANINGS[key]
+
+
 def _prompt(kind: str, facts: dict[str, str], locale: str) -> str:
     language = "Indonesian (Bahasa Indonesia)" if locale == "id" else "English"
-    lines = "\n".join(f"{{{k}}} = {v}" for k, v in sorted(facts.items()))
+    lines = "\n".join(f"{{{k}}} = {v} — {meaning(kind, k)}" for k, v in sorted(facts.items()))
     return (
         f"Language: {language}\n"
         f"Finding type: {kind} (cohort_spike = one cohort leaks at one age; age_spike = one age is a cliff for all cohorts; stable = nothing stands out)\n"
-        f"Facts (placeholder = value the reader will see):\n{lines}\n"
+        f"Facts (placeholder = value the reader will see — what it measures):\n{lines}\n"
         f"Allowed action ids: {', '.join(ACTIONS)}"
     )
 
