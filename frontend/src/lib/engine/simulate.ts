@@ -57,6 +57,7 @@ export type SimMonth = {
   cost: number;
   cumulative_delta_mrr: number;
   cumulative_cost: number;
+  program_delta_mrr: number;
   net_cumulative: number;
   roi_cumulative: number | null;
 };
@@ -67,6 +68,9 @@ export type SimResult = {
     customers_saved_end: number;
     total_delta_mrr: number;
     total_cost: number;
+    program_revenue: number;
+    price_revenue: number;
+    combined_net: number;
     net_gain: number;
     roi: number | null;
     break_even_month: number | null;
@@ -79,6 +83,9 @@ export function simulate(basis: SimulationBasis, p: ScenarioParams): SimResult {
   const multiplier: number[] = [];
   for (let m = 1; m <= p.horizon_months; m++) multiplier.push(m <= p.duration_months ? factor : 1.0);
   const base = project(basis, p.horizon_months, new Array(p.horizon_months).fill(1.0), 1.0);
+  const priced = price === 1 ? base : project(basis, p.horizon_months, new Array(p.horizon_months).fill(1.0), price);
+  const margin = (p.margin_pct ?? 100) / 100;
+  let programDelta = 0;
   const scen = project(basis, p.horizon_months, multiplier, price, p.target_age ?? null);
   const months: SimMonth[] = [];
   let cumDelta = 0.0;
@@ -92,7 +99,9 @@ export function simulate(basis: SimulationBasis, p: ScenarioParams): SimResult {
     const delta = s.mrr - b.mrr;
     cumDelta += delta;
     cumCost += cost;
-    const net = cumDelta - cumCost;
+    const program = s.mrr - priced[i].mrr;
+    programDelta += program;
+    const net = programDelta * margin - cumCost;
     const roi = cumCost > 0 ? net / cumCost : null;
     if (breakEven === null && cumCost > 0 && net >= 0) breakEven = m;
     months.push({
@@ -106,6 +115,7 @@ export function simulate(basis: SimulationBasis, p: ScenarioParams): SimResult {
       cost,
       cumulative_delta_mrr: cumDelta,
       cumulative_cost: cumCost,
+      program_delta_mrr: program,
       net_cumulative: net,
       roi_cumulative: roi,
     });
@@ -117,11 +127,28 @@ export function simulate(basis: SimulationBasis, p: ScenarioParams): SimResult {
       customers_saved_end: last.customers_saved,
       total_delta_mrr: last.cumulative_delta_mrr,
       total_cost: last.cumulative_cost,
+      program_revenue: programDelta,
+      price_revenue: cumDelta - programDelta,
+      combined_net: cumDelta * margin - cumCost,
       net_gain: last.net_cumulative,
       roi: last.roi_cumulative,
       break_even_month: breakEven,
     },
   };
+}
+
+export type Offer = { target: number | null; summary: SimResult["summary"] };
+
+// Fixed assumptions and duration. A tie goes to the cheaper offer, then input order.
+export function bestOffer(offers: Offer[], budget: number): Offer | null {
+  let best: Offer | null = null;
+  for (const offer of offers) {
+    const { total_cost, net_gain } = offer.summary;
+    if (total_cost > budget || net_gain <= 0) continue;
+    if (!best || net_gain > best.summary.net_gain ||
+        (net_gain === best.summary.net_gain && total_cost < best.summary.total_cost)) best = offer;
+  }
+  return best;
 }
 
 /** Intervention-cost slider from what an active customer pays per month (ARPU): up to half of it

@@ -19,7 +19,7 @@ from app.platform.apperr import (
     NOT_FOUND,
     AppError,
 )
-from app.platform.config import ENGINE_VERSION, MAX_ROWS, MAX_SEGMENTS, MAX_UPLOAD_BYTES
+from app.platform.config import FORECAST_SEED_VERSION, MAX_ROWS, MAX_SEGMENTS, MAX_UPLOAD_BYTES
 from app.survival.engine import SMALL_COHORT
 
 
@@ -193,7 +193,7 @@ def resolve(req: AnalysisRequest) -> Dataset:
     if not customers:
         raise AppError(CSV_NO_VALID_ROWS, "No customer joined on or before the analysis date.")
     fingerprint = hashlib.sha256(
-        "|".join([key, analysis_date.isoformat(), ",".join(wanted), ENGINE_VERSION]).encode()
+        "|".join([key, analysis_date.isoformat(), ",".join(wanted), FORECAST_SEED_VERSION]).encode()
     ).hexdigest()
     return Dataset(
         source=key.rsplit(":", 1)[0] if key.startswith("demo:") else "upload",

@@ -1,0 +1,81 @@
+{
+  "first_seed": 150000,
+  "last_seed": 150029,
+  "runs": 180,
+  "wins_trend": 141,
+  "wins_last": 180,
+  "groups": [
+    {
+      "dataset": "umkm",
+      "variant": "original",
+      "runs": 30,
+      "mape": 0.0357987,
+      "trend": 0.0467342,
+      "last": 0.10100563,
+      "coverage_80": 0.69074083,
+      "coverage_95": 0.8944443,
+      "wins_last": 30,
+      "wins_trend": 30
+    },
+    {
+      "dataset": "umkm",
+      "variant": "level",
+      "runs": 30,
+      "mape": 0.01269363,
+      "trend": 0.0161467,
+      "last": 0.10754447,
+      "coverage_80": 0.84629633,
+      "coverage_95": 0.96851843,
+      "wins_last": 30,
+      "wins_trend": 26
+    },
+    {
+      "dataset": "komunitas",
+      "variant": "original",
+      "runs": 30,
+      "mape": 0.03751617,
+      "trend": 0.04366487,
+      "last": 0.1294686,
+      "coverage_80": 0.6277778,
+      "coverage_95": 0.8074073,
+      "wins_last": 30,
+      "wins_trend": 27
+    },
+    {
+      "dataset": "komunitas",
+      "variant": "level",
+      "runs": 30,
+      "mape": 0.01734543,
+      "trend": 0.02356903,
+      "last": 0.1342348,
+      "coverage_80": 0.8574074,
+      "coverage_95": 0.97962957,
+      "wins_last": 30,
+      "wins_trend": 27
+    },
+    {
+      "dataset": "saas",
+      "variant": "original",
+      "runs": 30,
+      "mape": 0.01297397,
+      "trend": 0.01137023,
+      "last": 0.10906157,
+      "coverage_80": 0.787037,
+      "coverage_95": 0.9333332,
+      "wins_last": 30,
+      "wins_trend": 14
+    },
+    {
+      "dataset": "saas",
+      "variant": "level",
+      "runs": 30,
+      "mape": 0.01179083,
+      "trend": 0.01264797,
+      "last": 0.08364687,
+      "coverage_80": 0.8611111,
+      "coverage_95": 0.96481477,
+      "wins_last": 30,
+      "wins_trend": 17
+    }
+  ]
+}

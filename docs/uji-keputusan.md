@@ -19,14 +19,14 @@ Anda mengelola komunitas kursus bulanan. Banyak anggota berhenti pada bulan kedu
 
 Catat pilihan awal tanpa mengarahkan peserta. Mulai pencatat waktu saat tautan dibuka. Hentikan setelah peserta memberi pilihan dan alasan untuk anggaran pertama. Setelah dua menit, catat jika bantuan diperlukan. Pisahkan jawaban sebelum dan sesudah bantuan. Terima keputusan menunda yang disertai alasan.
 
-Kunci untuk data sintetis versi 1.1, harga tetap dan penurunan churn 20%:
+Kunci untuk data sintetis dengan mesin versi 1.2, harga tetap, margin kontribusi 100% dan penurunan churn 20%.
 
 | Sasaran | Perkiraan biaya 6 bulan | Tambahan pendapatan setelah biaya program 12 bulan | ROI simulasi |
 |---|---:|---:|---:|
 | Semua | Rp9,69 juta | Rp27,38 juta | 283% |
 | Bulan kedua | Rp749 ribu | Rp9,97 juta | 1.331% |
 
-Hanya sasaran bulan kedua memenuhi batas Rp1 juta. Pada batas Rp10 juta kedua skenario masuk, dan penawaran ke semua memberi tambahan nominal lebih besar menurut model. Biaya aktual bergantung pada jumlah peserta. Efek churn masih asumsi. Biaya operasi dan margin belum masuk perhitungan. Sumber angka dapat direproduksi dari [mesin](../backend/app/simulate/engine.py) dan [data demo](../frontend/src/lib/demo/data/komunitas.json).
+Hanya sasaran bulan kedua memenuhi batas Rp1 juta. Pada batas Rp10 juta kedua skenario masuk, dan penawaran ke semua memberi tambahan nominal lebih besar menurut model. Biaya aktual bergantung pada jumlah peserta. Efek churn masih asumsi. Margin awal 100% mengasumsikan biaya variabel nol. Biaya operasi lain belum dihitung. Catat apakah peserta memakai rekomendasi anggaran. Minta mereka menjelaskan perbedaan ROI dan kontribusi setelah biaya dengan kata-kata sendiri. Sumber angka dapat direproduksi dari [mesin](../backend/app/simulate/engine.py) dan [data demo](../frontend/src/lib/demo/data/komunitas.json).
 
 ## Cara merangkum
 

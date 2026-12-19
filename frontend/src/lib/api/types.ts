@@ -40,6 +40,7 @@ export type Cohort = {
 };
 
 export type Finding = {
+  cohort_range?: { count: number; low: number; high: number };
   type: "cohort_spike" | "age_spike" | "stable";
   cohort: string | null;
   month: number | null;
@@ -246,6 +247,8 @@ export type Validation = {
 };
 
 export type ScenarioParams = {
+  margin_pct?: number;
+  budget?: number | null;
   churn_change_pct: number;
   price_change_pct: number;
   cost_per_customer: number;

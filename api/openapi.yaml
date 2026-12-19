@@ -158,7 +158,9 @@ paths:
       tags:
       - analysis
       summary: Simulate Route
-      description: 'What-if: change churn, price, intervention cost and duration; returns ROI and break-even.'
+      description: 'Compare prices and retention at a fixed margin. Optional budget selects the largest
+
+        positive program contribution among affordable full-audience and flagged-month offers.'
       operationId: simulate_route_v1_analysis_simulate_post
       requestBody:
         content:
@@ -475,6 +477,19 @@ components:
           minimum: -90.0
           title: Churn Change Pct
           default: -20.0
+        budget:
+          anyOf:
+          - type: number
+            maximum: 9007199254740991.0
+            minimum: 0.0
+          - type: 'null'
+          title: Budget
+        margin_pct:
+          type: number
+          maximum: 100.0
+          minimum: 0.0
+          title: Margin Pct
+          default: 100
         price_change_pct:
           type: number
           maximum: 100.0

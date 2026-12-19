@@ -23,8 +23,8 @@ const demo = coffee as DemoBundle;
 
 const CARDS = {
   umkm: { name: "Kopi Pagi", kind: { en: "Small-business subscription", id: "UMKM langganan" }, desc: { en: "Coffee-bean subscription. A March promo cohort leaks when its 3-month price ends.", id: "Langganan biji kopi. Cohort promo Maret bocor saat harga 3 bulannya berakhir." } },
-  komunitas: { name: { en: "Weekend Code Club", id: "Kelas Kode Akhir Pekan" }, kind: { en: "Learning community", id: "Komunitas belajar" }, desc: { en: "Coding community memberships. Every cohort falls off a cliff in month 2.", id: "Keanggotaan komunitas coding. Setiap angkatan jatuh di bulan ke-2." } },
-  saas: { name: "KasirKu", kind: { en: "Small SaaS", id: "SaaS kecil" }, desc: { en: "Point-of-sale app for small shops. Healthy, steady retention: the lab stays calm.", id: "Aplikasi kasir toko kecil. Retensi sehat dan stabil: lab tetap tenang." } },
+  komunitas: { name: { en: "Weekend Code Club", id: "Kelas Kode Akhir Pekan" }, kind: { en: "Learning community", id: "Komunitas belajar" }, desc: { en: "Coding community memberships. Pooled churn spikes in month 2.", id: "Keanggotaan komunitas coding. Churn gabungan melonjak di bulan ke-2." } },
+  saas: { name: "KasirKu", kind: { en: "Small SaaS", id: "SaaS kecil" }, desc: { en: "Point-of-sale app for small shops. The test finds no significant spike.", id: "Aplikasi kasir toko kecil. Uji tidak mendeteksi lonjakan signifikan." } },
 } as const;
 
 const phrases = ["landing.when", "landing.loss", "landing.offer"] as const;
