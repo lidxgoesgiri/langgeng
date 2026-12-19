@@ -88,6 +88,7 @@ class ParseResult:
     missing_required: list[str] = field(default_factory=list)
     delimiter: str = ","
     currency: str | None = None  # most common currency marker on valid values; None if plain
+    currency_counts: dict[str, int] = field(default_factory=dict)  # valid rows per marker
 
 
 def _canonical(header: str) -> str:
@@ -278,4 +279,5 @@ def parse_csv(text: str, max_rows: int) -> ParseResult:
             )
         )
     result.currency = currencies.most_common(1)[0][0] if currencies else None
+    result.currency_counts = dict(currencies.most_common())
     return result

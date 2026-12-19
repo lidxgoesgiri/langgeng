@@ -142,6 +142,17 @@ def resolve(req: AnalysisRequest) -> Dataset:
                 columns=parsed.ignored_columns[:10],
             )
         )
+    if len(parsed.currency_counts) > 1:
+        mix = [f"{code} {n}" for code, n in parsed.currency_counts.items()]
+        warnings.append(
+            warning(
+                "MIXED_CURRENCY",
+                f"Monthly values mix currencies ({', '.join(mix)}). Amounts are added without"
+                f" conversion and labelled {parsed.currency}; split the file by currency.",
+                currencies=mix,
+                currency=parsed.currency,
+            )
+        )
     analysis_date = req.analysis_date or default_date
     if analysis_date is None:
         analysis_date = infer_analysis_date(parsed.customers)

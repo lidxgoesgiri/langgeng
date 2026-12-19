@@ -12,9 +12,12 @@ import { readSavedLab, sourceBody } from "@/lib/store";
 import { downloadText } from "@/lib/utils";
 
 function inline(text: string): ReactNode[] {
-  return text.split(/(\*\*[^*]+\*\*|_[^_]+_)/g).map((part, i) => {
+  const parts = text.split(/(\*\*[^*]+\*\*|_[^_]+_)/g);
+  return parts.map((part, i) => {
     if (part.startsWith("**") && part.endsWith("**")) return <strong key={i}>{part.slice(2, -2)}</strong>;
-    if (part.startsWith("_") && part.endsWith("_") && part.length > 2) return <em key={i}>{part.slice(1, -1)}</em>;
+    // As in CommonMark, underscores inside a word (COHORT_SPIKE_EXCLUDED) are not emphasis.
+    const intraword = /\w$/.test(parts[i - 1] ?? "") || /^\w/.test(parts[i + 1] ?? "");
+    if (part.startsWith("_") && part.endsWith("_") && part.length > 2 && !intraword) return <em key={i}>{part.slice(1, -1)}</em>;
     return <Fragment key={i}>{part}</Fragment>;
   });
 }

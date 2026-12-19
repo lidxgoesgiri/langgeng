@@ -270,6 +270,8 @@ test("the scenario survives the report, a reload and a second report", async ({ 
   await expect(page.getByTestId("cohort-range")).toContainText("22.58%–39.06%");
   const input = page.getByRole("spinbutton", { name: /Total spending limit/ });
   const choice = page.getByTestId("budget-choice");
+  await input.fill("1e30");
+  await expect(page.getByRole("alert").filter({ hasText: "Enter a budget between 0 and" })).toBeVisible();
   await input.fill("500000");
   await expect(choice).toContainText("No program");
   await page.getByRole("combobox", { name: /Durations to compare/ }).selectOption("12");

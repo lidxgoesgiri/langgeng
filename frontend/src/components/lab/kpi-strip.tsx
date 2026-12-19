@@ -69,10 +69,12 @@ export function KpiStrip({ kpis, forecast, analysisDate, currency }: { kpis: Kpi
   const { t, locale } = useI18n();
   const strip = useRef<HTMLDivElement>(null);
   const seen = useInView(strip, { once: true });
+  // Only the first strip of a page load counts up. A strip remounted for another dataset shows its
+  // values at once, so it never waits on an in-view signal with zeros on screen.
   const [fromZero] = useState(() => !countedUp);
   useEffect(() => {
-    if (seen) countedUp = true;
-  }, [seen]);
+    countedUp = true;
+  }, []);
   const count = (value: number, format: (v: number) => string, testId?: string) => (
     <AnimatedNumber value={value} format={format} duration={0.4} from={fromZero ? 0 : value} run={seen} testId={testId} />
   );

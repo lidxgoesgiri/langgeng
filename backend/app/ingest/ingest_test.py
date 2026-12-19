@@ -113,3 +113,23 @@ def test_a_future_date_does_not_move_the_inferred_analysis_date():
     )
     customers = parse_csv(csv, 100).customers
     assert infer_analysis_date(customers, today=date(2026, 12, 19)) == date(2026, 3, 5)
+
+
+def test_mixed_currencies_are_flagged(client):
+    rows = "".join(
+        f"c{i},2026-0{1 + i % 6}-01,,{value}\n"
+        for i, value in enumerate(["Rp 99.000"] * 30 + ["$29.99"] * 12 + ["29 EUR"] * 6)
+    )
+    csv = "customer_id,join_date,churn_date,monthly_value\n" + rows
+    body = {"source": {"kind": "csv", "csv": csv}, "analysis_date": "2026-07-01"}
+    warnings = client.post("/v1/analysis/survival", json=body).json()["warnings"]
+    mixed = next(w for w in warnings if w["code"] == "MIXED_CURRENCY")
+    assert mixed["params"] == {"currencies": ["IDR 30", "USD 12", "EUR 6"], "currency": "IDR"}
+
+
+def test_one_currency_is_not_flagged(client):
+    rows = "".join(f"c{i},2026-0{1 + i % 6}-01,,Rp 99.000\n" for i in range(40))
+    csv = "customer_id,join_date,churn_date,monthly_value\n" + rows
+    body = {"source": {"kind": "csv", "csv": csv}, "analysis_date": "2026-07-01"}
+    warnings = client.post("/v1/analysis/survival", json=body).json()["warnings"]
+    assert all(w["code"] != "MIXED_CURRENCY" for w in warnings)
