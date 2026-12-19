@@ -133,3 +133,10 @@ def test_one_currency_is_not_flagged(client):
     body = {"source": {"kind": "csv", "csv": csv}, "analysis_date": "2026-07-01"}
     warnings = client.post("/v1/analysis/survival", json=body).json()["warnings"]
     assert all(w["code"] != "MIXED_CURRENCY" for w in warnings)
+
+
+def test_validation_counts_rows_after_the_analysis_date(client):
+    csv = "customer_id,join_date,monthly_value\na,2026-01-05,10\nb,2026-02-05,10\nc,2026-09-05,10\n"
+    body = {"csv": csv, "analysis_date": "2026-06-01"}
+    summary = client.post("/v1/ingest/validate", json=body).json()["summary"]
+    assert summary["customers"] == 2 and summary["joined_after_analysis"] == 1

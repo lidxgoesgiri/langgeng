@@ -138,7 +138,7 @@ export function ReportView() {
       <header className="no-print grid gap-2">
         <h1 className="text-3xl font-bold tracking-tight">{t("report.title")}</h1>
         <p className="text-ink-2">{t("report.sub")}</p>
-        {sc && (
+        {sc && report?.scenario_included && (
           <p className="text-sm text-ink-3">
             {t("report.scenario", {
               churn: `${sc.churn_change_pct > 0 ? "+" : ""}${sc.churn_change_pct}%`,

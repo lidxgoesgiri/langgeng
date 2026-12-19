@@ -56,7 +56,8 @@ export function OfferPlanner({ basis, cliff, current }: {
       {valid && budget !== null && <p className="num text-xs text-ink-2">
         {id ? "Anggaran" : "Budget"} · {money(budget, locale, currency, Number.isInteger(budget) ? 0 : 2)}
       </p>}
-      {!valid && <p role="alert" className="text-risk">{(id ? "Masukkan anggaran antara 0 dan " : "Enter a budget between 0 and ") + money(Number.MAX_SAFE_INTEGER, locale, currency, 0) + "."}</p>}
+      {!valid && <p role="alert" className="text-risk">{budget! < 0 ? (id ? "Anggaran tidak boleh negatif." : "The budget cannot be negative.")
+        : budget! > Number.MAX_SAFE_INTEGER ? (id ? "Anggaran terlalu besar." : "That budget is too large.") : (id ? "Masukkan angka anggaran yang valid." : "Enter a valid budget.")}</p>}
       <label className="grid gap-1 font-semibold">
         {id ? "Durasi yang dibandingkan" : "Durations to compare"}
         <select className="min-h-11 w-full min-w-0 rounded-lg border border-line bg-surface px-2 text-base"

@@ -206,3 +206,11 @@ def test_pooled_finding_keeps_observed_variation(client, monkeypatch):
     assert "13 visible cohorts" in result["summary"]
     assert "22.58% to 39.06%" in result["summary"]
     assert "cause is unknown" in result["summary"]
+
+
+def test_stable_template_without_a_rate_has_no_empty_value():
+    from app.platform.explain import template
+
+    for locale in ("en", "id"):
+        summary = template("stable", {"avg_churn": "–"}, locale, None)["summary"]
+        assert "–" not in summary
