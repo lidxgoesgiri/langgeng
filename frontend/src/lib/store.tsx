@@ -37,6 +37,7 @@ export const DEFAULT_SCENARIO: ScenarioParams = {
   target_age: null,
   margin_pct: 100,
   budget: null,
+  max_duration_months: null,
 };
 
 const CSV_KEY = "langgeng:csv";
@@ -45,6 +46,8 @@ const STATE_KEY = "langgeng:lab";
 
 export function stashCsv(name: string, csv: string) {
   try {
+    // A new upload may have the same name but different rows.
+    sessionStorage.removeItem(STATE_KEY);
     sessionStorage.setItem(CSV_NAME_KEY, name);
     sessionStorage.setItem(CSV_KEY, csv);
     return true;
@@ -53,7 +56,7 @@ export function stashCsv(name: string, csv: string) {
   }
 }
 
-export type SavedLab = { source: LabSource; segments: string[]; scenario: ScenarioParams; currency?: string | null };
+export type SavedLab = { launch?: string; source: LabSource; segments: string[]; scenario: ScenarioParams; currency?: string | null };
 
 export function readSavedLab(): (SavedLab & { csv: string | null }) | null {
   try {
@@ -90,7 +93,7 @@ type Lab = {
   scenario: ScenarioParams;
   explain: Explain | null;
   explainLoading: boolean;
-  open: (source: LabSource) => void;
+  open: (source: LabSource, preset?: Partial<ScenarioParams>) => void;
   setSegments: (s: string[]) => void;
   setHighlight: (c: string | null) => void;
   setScenario: (p: Partial<ScenarioParams>) => void;
@@ -116,17 +119,24 @@ export function LabProvider({ children }: { children: ReactNode }) {
   const csvRef = useRef<string | null>(null);
   const costFor = useRef<LabSource | null>(null);
 
-  const open = useCallback((next: LabSource) => {
-    if (next.kind === "csv") csvRef.current = sessionStorage.getItem(CSV_KEY);
+  const launch = useRef<string | undefined>(undefined);
+  const open = useCallback((next: LabSource, preset?: Partial<ScenarioParams>) => {
+    const saved = readSavedLab();
+    const key = preset ? JSON.stringify(preset) : undefined;
+    const matches = saved && (next.kind === "demo"
+      ? saved.source.kind === "demo" && saved.source.id === next.id
+      : saved.source.kind === "csv" && saved.source.name === next.name && saved.csv);
+    const restore = matches && (!key || key === saved?.launch) ? saved : null;
+    launch.current = key ?? restore?.launch;
+    csvRef.current = next.kind === "csv" ? sessionStorage.getItem(CSV_KEY) : null;
+    costFor.current = restore ? next : null;
     setSource(next);
-    setSegmentsState([]);
+    setSegmentsState(restore?.segments ?? []);
+    setScenarioState({ ...DEFAULT_SCENARIO, ...(restore?.scenario ?? preset) });
     setHighlight(null);
-    // A demo keeps the previous analysis on screen while the next one loads, so numbers and curves
-    // move from old to new. A CSV starts blank: if its analysis fails, no demo number may remain.
-    if (next.kind === "csv") {
-      setData(null);
-      setBundle(null);
-    }
+    setData(null);
+    setBundle(null);
+    setStatus("loading");
   }, []);
 
   // Load the analysis whenever the dataset or the segment filter changes.
@@ -136,7 +146,7 @@ export function LabProvider({ children }: { children: ReactNode }) {
     const startCost = (basis: SimulationBasis) => {
       if (costFor.current === source) return;
       costFor.current = source;
-      setScenarioState((s) => ({ ...s, cost_per_customer: costScale(basis).suggested, target_age: null, budget: null }));
+      setScenarioState((s) => ({ ...s, cost_per_customer: costScale(basis).suggested }));
     };
     const ctrl = new AbortController();
     const run = async () => {
@@ -215,19 +225,20 @@ export function LabProvider({ children }: { children: ReactNode }) {
   const currency = data?.survival.dataset.currency ?? null;
   // Remember what the lab shows so /report can rebuild the same analysis.
   useEffect(() => {
-    if (!source) return;
+    if (!source || !data || status !== "ready" || error) return;
     try {
       const budget = scenario.budget;
       const saved = budget != null && (budget < 0 || budget > Number.MAX_SAFE_INTEGER) ? { ...scenario, budget: null } : scenario;
-      sessionStorage.setItem(STATE_KEY, JSON.stringify({ source, segments, scenario: saved, currency }));
+      sessionStorage.setItem(STATE_KEY, JSON.stringify({ source, segments, scenario: saved, currency, launch: launch.current }));
     } catch {
       // Never show a report for a previous scenario when the current one could not be saved.
       try { sessionStorage.removeItem(STATE_KEY); } catch { /* Storage disabled */ }
     }
-  }, [source, segments, scenario, currency]);
+  }, [source, segments, scenario, currency, data, status, error]);
 
   const setScenario = useCallback((p: Partial<ScenarioParams>) => setScenarioState((s) => ({ ...s, ...p })), []);
   const setSegments = useCallback((s: string[]) => {
+    setStatus("refreshing");
     setSegmentsState([...s].sort());
     // A different population can have a different flagged age, or no signal at all.
     setScenarioState(prev => ({ ...prev, target_age: null, budget: null }));

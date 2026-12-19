@@ -14,7 +14,7 @@ import type { Cohort, Finding, Survival } from "@/lib/api/types";
 import { isDemoId } from "@/lib/demo";
 import { dateLabel, monthLabel, num, pct } from "@/lib/format";
 import { sourceLabel, useI18n, type MessageKey } from "@/lib/i18n";
-import { LabProvider, useLab } from "@/lib/store";
+import { LabProvider, readSavedLab, useLab } from "@/lib/store";
 
 import { GroupCompareCard } from "./group-compare";
 import { KpiStrip } from "./kpi-strip";
@@ -238,21 +238,24 @@ function ForecastCard() {
 function LabBody() {
   const { t } = useI18n();
   const params = useSearchParams();
-  const { source, meta, data, status, error, offline, open, setScenario, retry, highlight, setHighlight, explain, explainLoading } = useLab();
+  const { source, meta, data, status, error, offline, open, retry, highlight, setHighlight, explain, explainLoading } = useLab();
   const dataset = params.get("dataset");
   const upload = params.get("source") === "upload";
   const reduction = params.get("reduction");
 
+  const budgetDemo = dataset === "komunitas" && params.get("plan") === "budget";
   useEffect(() => {
-    if (upload) open({ kind: "csv", name: sessionStorage.getItem("langgeng:csv-name") ?? "CSV" });
-    else {
-      open({ kind: "demo", id: isDemoId(dataset) ? dataset : "umkm" });
-      if (dataset === "umkm" && reduction && /^\d{1,2}$/.test(reduction)) {
-        const value = Number(reduction);
-        if (value <= 50 && value % 5 === 0) setScenario({ churn_change_pct: -value });
-      }
+    if (upload) {
+      open({ kind: "csv", name: sessionStorage.getItem("langgeng:csv-name") ?? "CSV" });
+    } else if (!dataset) {
+      open(readSavedLab()?.source ?? { kind: "demo", id: "umkm" });
+    } else {
+      const value = reduction && /^\d{1,2}$/.test(reduction) ? Number(reduction) : NaN;
+      const preset = budgetDemo ? { budget: 1_000_000, max_duration_months: 12 }
+        : dataset === "umkm" && value <= 50 && value % 5 === 0 ? { churn_change_pct: -value } : undefined;
+      open({ kind: "demo", id: isDemoId(dataset) ? dataset : "umkm" }, preset);
     }
-  }, [dataset, upload, reduction, open, setScenario]);
+  }, [dataset, upload, reduction, budgetDemo, open]);
 
   // The router initially sees only the skeleton. Resolve the fragment once panels exist.
   const ready = !!data;
@@ -260,7 +263,7 @@ function LabBody() {
     if (!ready) return;
     const jump = () => {
       const id = window.location.hash.slice(1);
-      if (id !== "heatmap" && id !== "simulator") return;
+      if (id !== "heatmap" && id !== "simulator" && id !== "budget") return;
       const panel = document.getElementById(id);
       if (!panel) return;
       panel.tabIndex = -1;
@@ -273,7 +276,7 @@ function LabBody() {
       cancelAnimationFrame(frame);
       window.removeEventListener("hashchange", jump);
     };
-  }, [ready, dataset, reduction]);
+  }, [ready, dataset, reduction, budgetDemo]);
 
   const survival = data?.survival;
   const initial = useMemo(() => (survival ? defaultHighlight(survival.cohorts, survival.finding) : null), [survival]);

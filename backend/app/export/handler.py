@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.audit.backtest import backtest
 from app.demo import catalog
 from app.export.report import build_report, verify_report
+from app.forecast.calibration import calibrate_demo
 from app.forecast.engine import forecast
 from app.ingest.service import Dataset, resolve
 from app.platform import ratelimit
@@ -43,6 +44,7 @@ def _survival(ds: Dataset) -> dict:
 def _forecast(ds: Dataset) -> tuple[dict | None, str | None]:
     def compute() -> dict:
         result = forecast(ds.customers, ds.analysis_date, 6, ds.fingerprint)
+        calibrate_demo(result, ds)
         return signed(
             {"analysis_date": ds.analysis_date.isoformat(), "dataset": ds.describe(), **result}
         )

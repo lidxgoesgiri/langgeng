@@ -35,6 +35,7 @@ class ScenarioParams(BaseModel):
     model_config = ConfigDict(extra="forbid")
     churn_change_pct: float = Field(default=-20.0, ge=-90, le=200)
     budget: float | None = Field(default=None, ge=0, le=9_007_199_254_740_991)
+    max_duration_months: int | None = Field(default=None, ge=1, le=12)
     margin_pct: float = Field(default=100, ge=0, le=100)
     price_change_pct: float = Field(default=0.0, ge=-50, le=100)
     cost_per_customer: float = Field(default=0.0, ge=0, le=10_000_000)
@@ -45,6 +46,8 @@ class ScenarioParams(BaseModel):
 
     @model_validator(mode="after")
     def _duration_fits(self) -> "ScenarioParams":
+        if self.max_duration_months and self.max_duration_months > self.horizon_months:
+            raise ValueError("Duration search cannot exceed the forecast horizon")
         if self.duration_months > self.horizon_months:
             raise ValueError("duration_months cannot be longer than horizon_months")
         return self

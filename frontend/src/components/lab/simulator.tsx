@@ -173,6 +173,7 @@ export function Simulator({ forecast }: { forecast: Forecast | null }) {
       </div>
       <OfferPlanner basis={basis} cliff={cliff} current={s} />
       <p className="text-sm text-ink-2">{t("sim.scope")}</p>
+      <p className="text-sm font-semibold">{id ? "Hasil skenario aktif" : "Active scenario results"} · {scenario.target_age ? t("sim.target.cliff", { m: scenario.target_age }) : t("sim.target.all")}</p>
       <div className="grid grid-cols-2 gap-2" aria-live="polite">
         {scenario.price_change_pct !== 0 && <>
           <Stat label={id ? "Pendapatan dari harga" : "Revenue from price change"} value={moneyShort(s.price_revenue, locale, currency)} />

@@ -130,6 +130,7 @@ export type Forecast = {
     new_customers_source: string;
     avg_value_new: number;
     arrival_dispersion_k: number | null;
+    active_calibration?: "synthetic_by_horizon";
     excluded_cohort_cells?: { cohort: string; month: number }[];
     draws: number;
     tail_hazard: number;
@@ -249,6 +250,7 @@ export type Validation = {
 export type ScenarioParams = {
   margin_pct?: number;
   budget?: number | null;
+  max_duration_months?: number | null;
   churn_change_pct: number;
   price_change_pct: number;
   cost_per_customer: number;

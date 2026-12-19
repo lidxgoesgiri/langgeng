@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import type { ScenarioParams, SimulationBasis } from "@/lib/api/types";
+import komunitas from "@/lib/demo/data/komunitas.json";
 
 import cases from "./parity_cases.json";
-import { bestOffer, costScale, simulate } from "./simulate";
+import { bestOffer, costScale, planOffers, simulate } from "./simulate";
 
 type Case = { name: string; basis: SimulationBasis; params: ScenarioParams; expected: ReturnType<typeof simulate> };
 
@@ -66,5 +67,27 @@ describe("fixed-duration budget choices", () => {
     expect(bestOffer([{ target: null, summary: zero }], 1e8)).toBeNull();
     const free = simulate(basis, { ...params, cost_per_customer: 0 }).summary;
     expect(bestOffer([{ target: null, summary: free }], 0)?.summary.roi).toBeNull();
+  });
+});
+
+describe("budget optimizer 2.0 matches backend/app/simulate/planner_test.py", () => {
+  const basis = komunitas.forecast.simulation_basis as unknown as SimulationBasis;
+  const params: ScenarioParams = {
+    churn_change_pct: -20, price_change_pct: 0, cost_per_customer: 2800, duration_months: 6,
+    horizon_months: 12, target_age: null, margin_pct: 100, budget: 500_000, max_duration_months: null,
+  };
+  it("finds nothing affordable at the fixed duration", () => {
+    const plan = planOffers(basis, params, 2);
+    expect(plan.count).toBe(2);
+    expect(plan.best).toBeNull();
+  });
+  it("searches every duration and audience", () => {
+    const plan = planOffers(basis, { ...params, max_duration_months: 12 }, 2);
+    expect(plan.count).toBe(24);
+    expect([plan.best?.target, plan.best?.duration]).toEqual([2, 4]);
+    expect(plan.best!.summary.total_cost).toBeLessThanOrEqual(500_000);
+    expect(plan.applied).toBe(false);
+    expect(plan.check.minimum).toBe(2);
+    expect(plan.lower?.summary.total_cost).toBeLessThanOrEqual(400_000);
   });
 });

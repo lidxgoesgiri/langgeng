@@ -175,6 +175,111 @@ def _survival_at(curve: list[dict], month: int) -> str | None:
     return next((p["survival"] for p in curve if p["month"] == month), None)
 
 
+def _plan_lines(scenario, locale, currency):
+    p, result = scenario["params"], scenario["allocation"]
+    idn = locale == "id"
+    t = L[locale]
+    budget = p["budget"]
+    winner = result["recommended"]
+    maximum = p["max_duration_months"]
+    scale = 1 if currency == "IDR" else 100
+
+    def cash(value):
+        return _money(value, locale, currency, exact=True)
+
+    def cost(value):
+        return cash(ceil(value * scale) / scale)
+
+    def audience(age):
+        if age is None:
+            return "Semua pelanggan" if idn else "Every customer"
+        return f"Bulan ke-{age}" if idn else f"Month {age} only"
+
+    def describe(offer):
+        if not offer:
+            return "Tanpa program" if idn else "No program"
+        return f"{audience(offer['target_age'])} · {offer['duration_months']} {t['months']}"
+
+    def thresholds(info):
+        value = info["min_reduction_pct"]
+        minimum = "–" if value is None else f"{value}%"
+        threshold = (
+            "Penurunan churn relatif minimum untuk impas"
+            if idn
+            else "Minimum relative churn reduction to break even"
+        )
+        stress = "Biaya jika pendaftar naik 10%" if idn else "Cost if new arrivals rise 10%"
+        warning = (
+            (" · melebihi anggaran" if idn else " · over budget")
+            if info["stress_cost"] > budget
+            else ""
+        )
+        return [
+            f"- {threshold} · {minimum} (0–60%, " + ("langkah 1%" if idn else "1% steps") + ")",
+            f"- {stress} · {cost(info['stress_cost'])}{warning}",
+        ]
+
+    label = "Pilihan dengan kontribusi terbesar" if idn else "Highest contribution within budget"
+    heading = "Anggaran program" if idn else "Program budget"
+    comparison = "Durasi yang diuji" if idn else "Durations evaluated"
+    duration = f"1–{maximum}" if maximum else str(p["duration_months"])
+    summary = winner["summary"] if winner else None
+    roi = _pct(summary["roi"], locale) if summary and summary["roi"] is not None else "–"
+    alt = result["lower_budget"]
+    lines = [
+        f"### {heading} · {cash(budget)}",
+        "",
+        f"**{label} · {describe(winner)}**",
+        "",
+        f"- {comparison} · {duration} {t['months']}",
+        f"- {t['program_cost']} · {cost(summary['total_cost'] if summary else 0)}",
+        f"- {t['net']} · {cash(summary['net_gain'] if summary else 0)}",
+        f"- {t['roi']} · {roi}",
+    ]
+    if winner:
+        lines += thresholds(winner)
+    else:
+        lines.append(
+            "- "
+            + (
+                "Tidak ada pilihan dalam anggaran dengan kontribusi positif."
+                if idn
+                else "No affordable option has positive contribution."
+            )
+        )
+    lines += [
+        f"- {heading} −20% · {cash(budget * 0.8)} · {describe(alt)}",
+        "",
+        (
+            "Biaya adalah estimasi yang dibulatkan ke atas. Skenario aktif di bawah bisa berbeda dari rekomendasi."
+            if idn
+            else "Estimated costs are rounded up for display. The active scenario below can differ from this recommendation."
+        ),
+        "",
+        "### "
+        + ("Skenario aktif" if idn else "Active scenario")
+        + f" · {audience(p['target_age'])} · {p['duration_months']} {t['months']}",
+        "",
+    ]
+    if scenario["summary"]["total_cost"] > budget:
+        lines += [
+            "**"
+            + (
+                "Biaya skenario aktif melebihi anggaran."
+                if idn
+                else "Active scenario exceeds the budget."
+            )
+            + "**",
+            "",
+        ]
+    for name, option in result["options"].items():
+        target = result["target_age"] if name == "target" else None
+        lines.append(
+            f"- {audience(target)} · {t['program_cost']} {cost(option['total_cost'])} · {t['net']} {_money(option['net_gain'], locale, currency)}"
+        )
+    return lines + thresholds(result["selected"]) + [""]
+
+
 def build_report(
     meta: dict,
     survival: dict,
@@ -269,6 +374,15 @@ def build_report(
 
     lines += [f"## {t['forecast']}", ""]
     if forecast:
+        if forecast["assumptions"].get("active_calibration"):
+            lines += [
+                (
+                    "Interval 80% dan 95% pelanggan aktif disesuaikan per bulan proyeksi memakai data sintetis terpisah."
+                    if locale == "id"
+                    else "Active customer intervals at 80% and 95% are calibrated by horizon on separate synthetic data."
+                ),
+                "",
+            ]
         lines += [
             f"| {t['month']} | {t['expected']} | 80% | 95% | {t['mrr']} |",
             "|---|---:|---:|---:|---:|",
@@ -292,6 +406,8 @@ def build_report(
             str(be) if be is not None else (t["no_cost"] if s["total_cost"] == 0 else t["never"])
         )
         lines += [f"## {t['scenario']}", "", t["scope"], ""]
+        if scenario.get("allocation"):
+            lines += _plan_lines(scenario, locale, cur)
         finding = survival["finding"]
         age = finding["month"]
         if forecast and age:
@@ -339,41 +455,6 @@ def build_report(
             f"- {t['break_even']}: {break_even}",
             "",
         ]
-
-        if allocation := scenario.get("allocation"):
-            age = allocation["target_age"]
-            idn = locale == "id"
-            names = {
-                "all": "Semua pelanggan" if idn else "Every customer",
-                "target": f"Bulan ke-{age}" if idn else f"Month {age} only",
-                "skip": "Tanpa program" if idn else "No program",
-            }
-            heading = "Anggaran program" if idn else "Program budget"
-            label = (
-                "Pilihan dengan kontribusi terbesar"
-                if idn
-                else "Highest contribution within budget"
-            )
-            lines += [
-                f"### {heading} · {_money(p['budget'], locale, cur, exact=True)}",
-                "",
-                f"**{label} · {names[allocation['choice']]}**",
-                "",
-                (
-                    "Estimasi biaya dibulatkan ke atas. Asumsi dan durasi tetap. Hasil di atas memakai pilihan pengguna."
-                    if idn
-                    else "Estimated costs are rounded up for display. Assumptions and duration stay fixed. Results above use the selected scenario."
-                ),
-                "",
-            ]
-            scale = 1 if cur == "IDR" else 100
-            for key, option in allocation["options"].items():
-                displayed_cost = ceil(option["total_cost"] * scale) / scale
-                lines.append(
-                    f"- {names[key]} · {t['program_cost']} {_money(displayed_cost, locale, cur, exact=True)}"
-                    f" · {t['net']} {_money(option['net_gain'], locale, cur)}"
-                )
-            lines.append("")
 
     lines += [f"## {t['backtest']}", ""]
     if backtest:

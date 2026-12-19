@@ -149,6 +149,9 @@ export function LandingView() {
               {t("landing.ctaUpload")}
             </ButtonLink>
           </div>
+          <Link href="/lab?dataset=komunitas&plan=budget#budget" className="inline-flex min-h-11 w-fit items-center gap-2 font-semibold text-brand hover:underline">
+            {locale === "id" ? "Coba optimasi anggaran Rp1 juta" : "Optimize a budget of IDR 1M"} <ArrowRight className="size-4" aria-hidden />
+          </Link>
           <div className="border-t border-line pt-3">
             <p className="mb-2 text-xs font-semibold text-ink-2">Kopi Pagi · {t("landing.synthetic")} · {monthLabel(previews.umkm.end, locale)}</p>
             <dl className="grid grid-cols-[1fr_1fr_1.35fr] gap-2">
