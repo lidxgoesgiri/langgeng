@@ -143,6 +143,13 @@ export function AttentionBanner({ finding }: { finding: Finding }) {
           {t("banner.label")}
         </p>
         <p className="num text-base font-semibold text-ink sm:text-lg">{sentence}</p>
+        {finding.cohort_range && (
+          <p className="text-sm text-ink-2" data-testid="cohort-range">
+            {locale === "id" ? "Rentang churn pada" : "Churn across"} {finding.cohort_range.count}
+            {locale === "id" ? " cohort yang terlihat" : " visible cohorts"} · {pct(finding.cohort_range.low, locale, 2)}–{pct(finding.cohort_range.high, locale, 2)}.
+            {locale === "id" ? " Penyebabnya belum diketahui." : " The cause is unknown."}
+          </p>
+        )}
       </div>
       <Button size="lg" onClick={act} className="shrink-0">
         {stable ? t("banner.actionStable") : t("banner.action")}
@@ -222,7 +229,7 @@ export function ExplainPanel({ explain, loading }: { explain: Explain | null; lo
             variant={a.preset ? "default" : "outline"}
             onClick={() => {
               if (a.preset) {
-                setScenario(a.preset);
+                setScenario(a.id === "price_plus_5" ? { ...a.preset, cost_per_customer: 0, target_age: null } : a.preset);
                 focusSimulator();
               } else document.getElementById("forecast")?.scrollIntoView({ behavior: "smooth" });
             }}

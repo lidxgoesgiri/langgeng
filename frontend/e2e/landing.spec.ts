@@ -44,7 +44,7 @@ test("baseline context follows the selected demo and rejects an invalid offer", 
   await page.goto("/lab?dataset=umkm&reduction=75#simulator");
   const panel = page.locator("#simulator");
   await expect(panel.getByRole("slider").first()).toHaveAttribute("aria-valuenow", "-20");
-  await expect(panel).toContainText("Other operating costs and margins are excluded");
+  await expect(panel).toContainText("Other operating costs are excluded");
   await page.goto("/lab?dataset=komunitas#simulator");
   await expect(panel.getByTestId("target-basis")).toContainText("pooled data");
   await expect(panel.getByTestId("target-basis")).toContainText("29.66%");
@@ -195,4 +195,72 @@ test("explore the coffee case, change a scenario and return from the footer", as
   await expect(page.locator("details").first()).toHaveAttribute("open", "");
   await page.locator("footer").getByRole("link", {name: "Back to top"}).click();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(5);
+});
+
+test("the offer cannot move ahead of its link while scripts are loading", async ({ page }) => {
+  let release!: () => void;
+  const scripts = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/_next/static/**/*.js*", async route => {
+    await scripts;
+    await route.continue();
+  });
+  await page.goto("/?slow-scripts=1", { waitUntil: "commit" });
+  const slider = page.locator("#experiment input");
+  try {
+    await expect(slider).toBeDisabled();
+    await expect(page.locator("#experiment a")).toHaveAttribute("href", /reduction=20/);
+  } finally {
+    release();
+  }
+  await expect(slider).toBeEnabled();
+  await slider.press("ArrowRight");
+  await expect(page.locator("#experiment a")).toHaveAttribute("href", /reduction=25/);
+});
+
+test("budget picks the affordable audience and the signed report keeps the choice", async ({ page }) => {
+  await page.goto("/lab?dataset=komunitas#simulator");
+  await expect(page.getByTestId("cohort-range")).toContainText("22.58%–39.06%");
+  const input = page.getByRole("spinbutton", { name: /Total spending limit/ });
+  const choice = page.getByTestId("budget-choice");
+  await input.fill("0");
+  await expect(choice).toContainText("No program");
+  await input.fill("10000000");
+  await expect(choice).toContainText("Every customer");
+  await input.fill("1000000");
+  await expect(choice).toContainText("Month 2 only");
+  await choice.getByRole("button").click();
+  await expect(page.getByTestId("program-roi")).toHaveText("1,331%");
+  await expect(choice).toContainText("Already selected");
+  await page.getByText("How sensitive is the result?").click();
+  await expect(page.locator("#simulator table")).toContainText("-100%");
+  await page.getByRole("link", { name: /Report/ }).last().click();
+  await expect(page.getByText(/Highest contribution within budget · Month 2 only/)).toBeVisible();
+  await page.getByRole("button", {name: "Verify signature"}).click();
+  await expect(page.getByText("Signature valid")).toBeVisible();
+});
+
+test("a price rise with unchanged churn cannot produce program gains", async ({ page }) => {
+  await page.goto("/lab?dataset=umkm#simulator");
+  const panel = page.locator("#simulator");
+  await panel.getByText("Month 3 only", {exact:true}).click();
+  for (const [name, value] of [[/Change in churn/, "0"], [/Price change/, "5"], [/Contribution margin/, "30"]] as const) {
+    const field = panel.getByRole("spinbutton", {name});
+    await field.fill(value);
+    await field.press("Enter");
+  }
+  await expect(page.getByTestId("program-roi")).toHaveText("-100%");
+  await expect(page.getByTestId("combined-net")).toContainText("32.7M");
+  await panel.getByRole("spinbutton", { name: /Total spending limit/ }).fill("100000000");
+  await expect(page.getByTestId("budget-choice")).toContainText("No program");
+  await page.getByRole("button", {name: "Bahasa Indonesia"}).click();
+  await expect(page.getByTestId("budget-choice")).toContainText("Tanpa program");
+  await expect(panel.getByRole("slider", {name:"Margin kontribusi"})).toHaveAttribute("aria-valuenow","30");
+});
+
+test("stress results show both wins and losses", async ({ page }) => {
+  await page.goto("/limits");
+  const panel = page.locator('section[aria-labelledby="stress"]');
+  await expect(panel).toContainText("141/180");
+  await expect(panel).toContainText("14/30");
+  await expect(panel).toContainText("80.74%");
 });

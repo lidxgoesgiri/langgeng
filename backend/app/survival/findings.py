@@ -6,7 +6,7 @@ difference points, so a healthy dataset stays quiet:
 
 1. cohort_spike: a cohort loses more customers at some age than all other cohorts did at that
    same age (leave-one-out comparison).
-2. age_spike: one age (month 2 or later) is a cliff for every cohort compared with the two months
+2. age_spike: one age (month 2 or later) has elevated pooled churn compared with the two months
    on each side. Month 1 is skipped: early churn is the normal shape of a survival curve.
 
 Among significant candidates the headline is the one with the most excess customers lost
@@ -134,7 +134,18 @@ def headline_finding(cohorts: list[CohortCurve], pooled: list[KMPoint]) -> dict:
             best = (excess, kind, cohort, p, rate, p_value)
     if best is not None:
         excess, kind, cohort, p, rate, p_value = best
+        # Descriptive range uses visible cells only. The test itself uses the pooled curve,
+        # which can also include the small tails suppressed on individual curves.
+        rates = [c.curve[p.month].hazard for c in cohorts if len(c.curve) > p.month]
+        spread = {}
+        if kind == "age_spike" and rates:
+            spread["cohort_range"] = {
+                "count": len(rates),
+                "low": round(min(rates), 6),
+                "high": round(max(rates), 6),
+            }
         return {
+            **spread,
             "type": kind,
             "cohort": cohort,
             "month": p.month,

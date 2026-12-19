@@ -34,6 +34,8 @@ class AnalysisRequest(BaseModel):
 class ScenarioParams(BaseModel):
     model_config = ConfigDict(extra="forbid")
     churn_change_pct: float = Field(default=-20.0, ge=-90, le=200)
+    budget: float | None = Field(default=None, ge=0, le=9_007_199_254_740_991)
+    margin_pct: float = Field(default=100, ge=0, le=100)
     price_change_pct: float = Field(default=0.0, ge=-50, le=100)
     cost_per_customer: float = Field(default=0.0, ge=0, le=10_000_000)
     duration_months: int = Field(default=6, ge=1, le=24)

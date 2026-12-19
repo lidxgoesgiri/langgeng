@@ -4,7 +4,7 @@ import { ArrowRight, ChevronDown } from "lucide-react";
 import { useScroll, useTransform } from "motion/react";
 import * as m from "motion/react-m";
 import Link from "next/link";
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import { ScrubHeading } from "./landing-motion";
 import { ForecastEvidence, TargetBasis } from "@/components/results/forecast-evidence";
@@ -228,10 +228,14 @@ function Outlook({ demo }: Props) {
   );
 }
 
+// A server-rendered range can move before React is ready to update its link.
+const subscribeToHydration = () => () => {};
+
 function Experiment({ demo }: Props) {
   const { locale, t } = useI18n();
   const id = locale === "id";
   const basis = demo.forecast.simulation_basis;
+  const hydrated = useSyncExternalStore(subscribeToHydration, () => true, () => false);
   const [reduction, setReduction] = useState(20);
   const cost = costScale(basis).suggested;
   const money = (value: number) => moneyShort(value, locale, demo.survival.dataset.currency);
@@ -246,7 +250,7 @@ function Experiment({ demo }: Props) {
         <div className="grid gap-3">
           <label className="scroll-card grid gap-3 rounded-2xl bg-surface p-5 font-semibold">
             <span className="flex items-center justify-between gap-3">{t("sim.churn")}<strong className="num text-3xl">−{reduction}%</strong></span>
-            <input type="range" min="0" max="50" step="5" value={reduction} onChange={e => setReduction(Number(e.currentTarget.value))}
+            <input disabled={!hydrated} type="range" min="0" max="50" step="5" value={reduction} onChange={e => setReduction(Number(e.currentTarget.value))}
               aria-label={id ? "Penurunan churn relatif" : "Relative churn reduction"} className="h-8 w-full cursor-pointer accent-brand" />
             <span className="flex justify-between text-sm text-ink-2"><span>0%</span><span>−50%</span></span>
           </label>
@@ -277,7 +281,7 @@ function Experiment({ demo }: Props) {
           );
         })}
       </div>
-      <p className="mt-5 text-sm text-ink-2">{t("sim.scope")} {id ? "Uji penawaran pada kelompok kecil terlebih dahulu." : "Test the offer with a small group first."}</p>
+      <p className="mt-5 text-sm text-ink-2">{t("sim.scope")} {id ? "Contoh ini memakai margin 100%. Uji penawaran pada kelompok kecil terlebih dahulu." : "This example uses a 100% margin. Test the offer with a small group first."}</p>
       <Link href={`/lab?dataset=umkm&reduction=${reduction}#simulator`} className="tour-link mt-3">{id ? "Atur harga, biaya, dan durasi di lab" : "Adjust pricing, cost and duration in the lab"} <ArrowRight /></Link>
     </section>
   );

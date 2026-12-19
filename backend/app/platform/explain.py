@@ -50,18 +50,18 @@ MONTHS = {
 TEMPLATES = {
     "id": {
         "cohort_spike": {
-            "headline": "Cohort {cohort} runtuh di bulan ke-{month}.",
-            "summary": "Cohort {cohort} kehilangan {lost_pct} pelanggan yang masih tersisa ({lost_customers} dari {at_risk}) di bulan ke-{month}, {ratio} lebih tinggi daripada cohort lain di umur yang sama ({comparison_pct}). Cari apa yang berubah bagi cohort ini di bulan itu, misalnya promo yang berakhir.",
+            "headline": "Churn cohort {cohort} melonjak di bulan ke-{month}.",
+            "summary": "Cohort {cohort} kehilangan {lost_customers} dari {at_risk} pelanggan ({lost_pct}) di bulan ke-{month}. Pada umur yang sama, churn cohort lain mencapai {comparison_pct}.",
             "actions": ["churn_minus_20", "see_forecast"],
         },
         "age_spike": {
-            "headline": "Bulan ke-{month} adalah jurang bagi semua cohort.",
-            "summary": "Di bulan ke-{month}, {lost_pct} pelanggan berhenti, {ratio} lebih tinggi daripada bulan-bulan di sekitarnya ({comparison_pct}). Masalahnya ada pada pengalaman di bulan itu, bukan pada satu kampanye.",
+            "headline": "Churn gabungan melonjak di bulan ke-{month}.",
+            "summary": "Pada bulan ke-{month}, {lost_customers} dari {at_risk} pelanggan berhenti ({lost_pct}) secara gabungan. Churn gabungan di bulan sekitarnya sebesar {comparison_pct}.",
             "actions": ["churn_minus_30", "see_forecast"],
         },
         "stable": {
-            "headline": "Retensi stabil; tidak ada cohort yang menonjol.",
-            "summary": "Rata-rata {avg_churn} pelanggan berhenti tiap bulan dan tidak ada cohort atau umur yang lolos uji lonjakan. Jaga onboarding dan pantau cohort baru.",
+            "headline": "Uji tidak mendeteksi lonjakan signifikan.",
+            "summary": "Rata-rata churn bulanan pada umur yang memenuhi syarat sebesar {avg_churn}. Data terbatas bisa menyamarkan perbedaan.",
             "actions": ["churn_minus_10", "price_plus_5"],
         },
         "bullets": [
@@ -72,18 +72,18 @@ TEMPLATES = {
     },
     "en": {
         "cohort_spike": {
-            "headline": "The {cohort} cohort collapses in month {month}.",
-            "summary": "The {cohort} cohort lost {lost_pct} of the customers it still had ({lost_customers} of {at_risk}) in month {month}, {ratio} the rate of other cohorts at the same age ({comparison_pct}). Look for what changed for this cohort that month, such as a promo ending.",
+            "headline": "Churn rose in month {month} for the {cohort} cohort.",
+            "summary": "The {cohort} cohort lost {lost_customers} of {at_risk} customers ({lost_pct}) in month {month}. Other cohorts lost {comparison_pct} at the same age.",
             "actions": ["churn_minus_20", "see_forecast"],
         },
         "age_spike": {
-            "headline": "Month {month} is a cliff for every cohort.",
-            "summary": "In month {month}, {lost_pct} of customers leave, {ratio} the rate of the months around it ({comparison_pct}). The problem is the experience in that month, not one campaign.",
+            "headline": "Pooled churn rises in month {month}.",
+            "summary": "In month {month}, {lost_customers} of {at_risk} customers left ({lost_pct} pooled). The pooled rate in nearby months was {comparison_pct}.",
             "actions": ["churn_minus_30", "see_forecast"],
         },
         "stable": {
-            "headline": "Retention is steady; no cohort stands out.",
-            "summary": "On average {avg_churn} of customers leave each month and no cohort or age passed the spike test. Keep onboarding solid and watch new cohorts.",
+            "headline": "The test detected no significant spike.",
+            "summary": "Monthly churn averaged {avg_churn} at eligible ages. Limited data can hide differences.",
             "actions": ["churn_minus_10", "price_plus_5"],
         },
         "bullets": [
@@ -175,6 +175,12 @@ def build_facts(survival: dict, forecast: dict | None, locale: str) -> dict[str,
                 "forecast_high": _num(last["active"]["p90"], locale),
             }
         )
+    if spread := f.get("cohort_range"):
+        facts.update(
+            cohort_count=str(spread["count"]),
+            cohort_low=_num(spread["low"] * 100, locale, 2) + "%",
+            cohort_high=_num(spread["high"] * 100, locale, 2) + "%",
+        )
     return {key: value for key, value in facts.items() if value != ""}
 
 
@@ -208,12 +214,25 @@ def _usable_bullets(bullets: list[str], facts: dict[str, str]) -> list[str]:
 
 def template(kind: str, facts: dict[str, str], locale: str, reason: str | None) -> dict:
     t = TEMPLATES[locale]
+    summary = t[kind]["summary"]
+    if "cohort_count" in facts:
+        summary += (
+            " Churn pada {cohort_count} cohort yang terlihat berkisar {cohort_low}–{cohort_high}."
+            if locale == "id"
+            else " Across {cohort_count} visible cohorts, churn ranged from {cohort_low} to {cohort_high}."
+        )
+    if kind != "stable":
+        summary += (
+            " Penyebabnya belum diketahui. Uji penawaran hanya pada pelanggan yang belum memasuki bulan ke-{month}."
+            if locale == "id"
+            else " The cause is unknown. Test offers only with customers yet to enter month {month}."
+        )
     return {
         "source": "template",
         "model": None,
         "fallback_reason": reason,
         "headline": fill(t[kind]["headline"], facts),
-        "summary": fill(t[kind]["summary"], facts),
+        "summary": fill(summary, facts),
         "bullets": [fill(b, facts) for b in _usable_bullets(t["bullets"], facts)],
         "actions": _actions(t[kind]["actions"], locale),
     }
@@ -225,17 +244,16 @@ A statistical engine has already computed every number. You never write a digit 
 
 Each fact comes with what it measures. Use every number only in that meaning and never merge two facts into a claim they do not make: a denominator is not an extra group of customers, and a business-wide figure does not belong to one cohort.
 
-Write plainly and specifically: say who is leaving, when, and what it costs if nothing changes. No hype, no greetings, no hedging filler, no markdown. The headline states the finding in at most twelve words. The summary is at most two sentences. Give two or three short bullets that add context the summary did not cover. Then pick one or two action ids from the allowed list that best answer the finding."""
+The application supplies the finding and future action. Write two or three short factual bullets about business-wide revenue, active customers or the forecast. Use a provided metric in each. Never discuss cohorts, infer a cause or suggest outreach. Select one or two allowed action ids for future simulations only. No markdown."""
+
 
 SCHEMA = {
     "type": "object",
     "properties": {
-        "headline": {"type": "string"},
-        "summary": {"type": "string"},
         "bullets": {"type": "array", "items": {"type": "string"}},
         "actions": {"type": "array", "items": {"type": "string", "enum": list(ACTIONS)}},
     },
-    "required": ["headline", "summary", "bullets", "actions"],
+    "required": ["bullets", "actions"],
     "additionalProperties": False,
 }
 
@@ -247,6 +265,9 @@ _CACHE_MAX = 256
 # What each fact measures, sent next to its value so the model cannot misread a number.
 # Written without digits on purpose: a digit the model copies from here would fail the guard.
 MEANINGS: dict[str, str] = {
+    "cohort_count": "number of visible cohort cells at the flagged age",
+    "cohort_low": "smallest visible cohort loss rate at the flagged age",
+    "cohort_high": "largest visible cohort loss rate at the flagged age",
     "active_customers": "customers active on the analysis date",
     "monthly_churn": "share of the customers active at the start of the last complete calendar month who left before it ended",
     "mrr": "monthly recurring revenue of all active customers",
@@ -269,7 +290,7 @@ MEANINGS_BY_KIND: dict[str, dict[str, str]] = {
         "comparison_pct": "the same monthly loss rate for all other cohorts at the same month of life",
     },
     "age_spike": {
-        "month": "month of customer life, counted from the join date, that is a cliff for every cohort",
+        "month": "month of customer life, counted from the join date, with an elevated pooled loss rate",
         "at_risk": "customers of all cohorts still active at the start of month {month} of their life; the denominator of {lost_pct}, not an extra group at risk",
         "comparison_pct": "the loss rate in the two months of life on each side of month {month}, all cohorts",
     },
@@ -285,7 +306,7 @@ def _prompt(kind: str, facts: dict[str, str], locale: str) -> str:
     lines = "\n".join(f"{{{k}}} = {v} — {meaning(kind, k)}" for k, v in sorted(facts.items()))
     return (
         f"Language: {language}\n"
-        f"Finding type: {kind} (cohort_spike = one cohort leaks at one age; age_spike = one age is a cliff for all cohorts; stable = nothing stands out)\n"
+        f"Finding type: {kind} (cohort_spike = one cohort leaks at one age; age_spike = elevated pooled churn at one age, individual cohorts may differ; stable = no detected spike)\n"
         f"Facts (placeholder = value the reader will see — what it measures):\n{lines}\n"
         f"Allowed action ids: {', '.join(ACTIONS)}"
     )
@@ -361,21 +382,32 @@ def _llm_or_template(kind: str, facts: dict[str, str], locale: str) -> dict:
         log.warning("explain: Claude call failed (%s); using template", type(exc).__name__)
         return template(kind, facts, locale, "llm_error")
     bullets = [b for b in data.get("bullets", []) if isinstance(b, str)][:3]
-    ok = (
-        check_text(data.get("headline", ""), facts, _LIMITS["headline"])
-        and check_text(data.get("summary", ""), facts, _LIMITS["summary"])
-        and all(check_text(b, facts, _LIMITS["bullet"]) for b in bullets)
+    # Statistical claims and timing stay deterministic. Claude adds business context only.
+    context = {
+        k: v
+        for k, v in facts.items()
+        if k.startswith("forecast_")
+        or k in {"active_customers", "monthly_churn", "mrr", "mrr_at_risk"}
+    }
+    ok = bullets and all(
+        check_text(b, context, _LIMITS["bullet"])
+        and _PLACEHOLDER.search(b)
+        and not re.search(
+            r"(?i)\b(cohorts?|angkatan|kelompok|because|cause[ds]?|due to|karena|penyebab|"
+            r"disebabkan|contact|reach out|send|offer|before|hubungi|kirim|tawarkan|sebelum)\b",
+            b,
+        )
+        for b in bullets
     )
     actions = _actions([a for a in data.get("actions", []) if isinstance(a, str)], locale)
     if not ok or not actions:
         log.warning("explain: Claude output failed the number guard; using template")
         return template(kind, facts, locale, "number_guard")
     return {
+        **template(kind, facts, locale, None),
         "source": "claude",
         "model": data.get("_model"),
         "fallback_reason": None,
-        "headline": fill(data["headline"], facts),
-        "summary": fill(data["summary"], facts),
         "bullets": [fill(b, facts) for b in bullets],
         "actions": actions,
     }

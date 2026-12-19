@@ -58,7 +58,7 @@ def test_every_fact_sent_to_claude_says_what_it_measures(client, dataset):
 def test_template_when_no_key(client):
     r = client.post("/v1/explain", json=demo("umkm", locale="en")).json()
     assert r["source"] == "template" and r["fallback_reason"] == "no_api_key"
-    assert r["headline"] == "The Mar 2026 cohort collapses in month 3."
+    assert r["headline"] == "Churn rose in month 3 for the Mar 2026 cohort."
     assert [a["id"] for a in r["actions"]] == ["churn_minus_20", "see_forecast"]
     assert r["signature"].startswith("hmac-sha256:")
 
@@ -89,7 +89,8 @@ def test_claude_text_is_filled_from_engine_facts(client, monkeypatch):
     _with_key(monkeypatch, reply)
     r = explain_mod.explain(_survival(client), None, "en", "auto")
     assert r["source"] == "claude" and r["model"] == "claude-opus-5-5"
-    assert r["headline"] == "Mar 2026 leaks at month 3"
+    assert r["headline"] == "Churn rose in month 3 for the Mar 2026 cohort."
+    assert r["bullets"] == [f"MRR at risk is {r['facts']['mrr_at_risk']}."]
     assert "39.9%" in r["summary"]
     assert [a["id"] for a in r["actions"]] == ["churn_minus_20"]
 
@@ -97,9 +98,7 @@ def test_claude_text_is_filled_from_engine_facts(client, monkeypatch):
 def test_claude_digits_fail_the_guard(client, monkeypatch):
     def reply(kind, facts, locale):
         return {
-            "headline": "Lost 41% in March",
-            "summary": "x",
-            "bullets": [],
+            "bullets": ["MRR rose by 41% to {mrr}."],
             "actions": ["churn_minus_10"],
         }
 
@@ -115,7 +114,7 @@ def test_claude_failure_falls_back(client, monkeypatch):
     _with_key(monkeypatch, reply)
     r = explain_mod.explain(_survival(client), None, "id", "auto")
     assert r["source"] == "template" and r["fallback_reason"] == "llm_error"
-    assert r["headline"] == "Cohort Mar 2026 runtuh di bulan ke-3."
+    assert r["headline"] == "Churn cohort Mar 2026 melonjak di bulan ke-3."
 
 
 def test_cache_hit_skips_the_claude_budget_and_an_empty_budget_answers_with_the_template(
@@ -128,7 +127,7 @@ def test_cache_hit_skips_the_claude_budget_and_an_empty_budget_answers_with_the_
         return {
             "headline": "{cohort} leaks at month {month}",
             "summary": "It lost {lost_pct} of customers in month {month}.",
-            "bullets": [],
+            "bullets": ["MRR is {mrr}."],
             "actions": ["churn_minus_20"],
             "_model": "claude-opus-5-5",
         }
@@ -165,3 +164,36 @@ def test_median_placeholder_is_a_month_number(client):
     survival = client.post("/v1/analysis/survival", json=demo("komunitas")).json()
     for locale in ("en", "id"):
         assert explain_mod.build_facts(survival, None, locale)["median_lifetime"] == "7"
+
+
+@pytest.mark.parametrize(
+    ("locale", "unsafe", "eligible"),
+    [
+        ("en", "Contact {cohort} before month {month}.", "yet to enter month 3"),
+        ("id", "Hubungi {cohort} sebelum bulan {month}.", "belum memasuki bulan ke-3"),
+    ],
+)
+def test_historical_cohort_is_not_an_outreach_target(client, monkeypatch, locale, unsafe, eligible):
+    _with_key(monkeypatch, lambda *_: {"bullets": [unsafe], "actions": ["churn_minus_20"]})
+    survival = _survival(client)
+    assert survival["analysis_date"] == "2026-12-01"
+    result = explain_mod.explain(survival, None, locale, "auto")
+    assert result["source"] == "template"
+    assert eligible in result["summary"]
+
+
+def test_pooled_finding_keeps_observed_variation(client, monkeypatch):
+    _with_key(
+        monkeypatch,
+        lambda *_: {
+            "headline": "Every cohort collapsed",
+            "bullets": ["Every cohort left because of {mrr}."],
+            "actions": ["see_forecast"],
+        },
+    )
+    survival = client.post("/v1/analysis/survival", json=demo("komunitas")).json()
+    result = explain_mod.explain(survival, None, "en", "auto")
+    assert result["source"] == "template"
+    assert "13 visible cohorts" in result["summary"]
+    assert "22.58% to 39.06%" in result["summary"]
+    assert "cause is unknown" in result["summary"]

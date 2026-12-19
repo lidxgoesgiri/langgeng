@@ -34,6 +34,7 @@ SCENARIOS = [
     {
         "churn_change_pct": -30.0,
         "price_change_pct": 5.0,
+        "margin_pct": 35.0,
         "cost_per_customer": 7500.0,
         "duration_months": 3,
         "horizon_months": 18,
@@ -128,6 +129,7 @@ def _run(basis: dict, p: dict) -> dict:
         p["duration_months"],
         p["horizon_months"],
         p.get("target_age"),
+        p.get("margin_pct", 100),
     )
     return {"months": r["months"], "summary": r["summary"]}
 

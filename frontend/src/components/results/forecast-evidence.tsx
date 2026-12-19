@@ -23,6 +23,11 @@ export function ForecastEvidence({ backtest }: { backtest: Backtest }) {
               </div>
             ))}
           </dl>
+          {b.trend_mape !== null && backtest.mape !== null && b.trend_mape < backtest.mape && (
+            <p className="font-semibold text-risk" data-testid="trend-warning">
+              {locale === "id" ? "Tren tiga bulan lebih akurat pada pengujian ini." : "The three-month trend was more accurate in this test."}
+            </p>
+          )}
           {b.scored_points < backtest.points && <p>{t("bt.nonzero", { n: b.scored_points })}</p>}
         </>
       ) : <p>{t("bt.noMape")}</p>}

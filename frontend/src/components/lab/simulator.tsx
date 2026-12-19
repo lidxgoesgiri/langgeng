@@ -17,6 +17,8 @@ import { sourceLabel, useI18n } from "@/lib/i18n";
 import { DEFAULT_SCENARIO, useLab } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
+import { OfferPlanner, Sensitivity } from "./offer-planner";
+
 // Results glide to each new value; the next slider step cuts the glide short and continues from there.
 const RESULT_TWEEN = 0.18;
 
@@ -70,7 +72,7 @@ export function Simulator({ forecast }: { forecast: Forecast | null }) {
   const s = result.summary;
   const end = result.months[result.months.length - 1];
   const startActive = basis.groups.reduce((a, g) => a + g.count, 0);
-  const all = scenario.target_age ? simulate(basis, { ...scenario, target_age: null }).summary : null;
+  const id = locale === "id";
   const saved = s.customers_saved_end;
   const formatBreakEven = (s: typeof result.summary) =>
     s.break_even_month !== null
@@ -112,16 +114,6 @@ export function Simulator({ forecast }: { forecast: Forecast | null }) {
             </ToggleGroup>
             <p className="text-xs text-ink-3">{t(scenario.target_age ? "sim.target.hintOn" : "sim.target.hintOff", { m: cliff })}</p>
             {finding && <TargetBasis finding={finding} forecast={forecast} />}
-            {all && (
-              <p className="text-sm text-ink-2" data-testid="all-comparison">
-                {t("sim.compare", {
-                  saved: signed(all.customers_saved_end, locale),
-                  net: moneyShort(all.net_gain, locale, currency),
-                  roi: all.roi === null ? t("sim.roiNone") : pct(all.roi, locale, 0),
-                  even: formatBreakEven(all),
-                })}
-              </p>
-            )}
           </div>
         )}
         <RangeField
@@ -172,9 +164,20 @@ export function Simulator({ forecast }: { forecast: Forecast | null }) {
           format={(v) => `${v} ${t("sim.months")}`}
           onChange={(v) => setScenario({ duration_months: v })}
         />
+        <RangeField
+          label={id ? "Margin kontribusi" : "Contribution margin"}
+          hint={id ? "Bagian pendapatan setelah biaya variabel, sebelum biaya program. Angka awal 100% mengabaikan biaya variabel." : "Revenue remaining after variable costs, before the offer. The 100% default assumes zero variable costs."}
+          value={scenario.margin_pct ?? 100} min={0} max={100} step={1} unit="%"
+          format={(v) => String(v) + "%"} onChange={v => setScenario({ margin_pct: v })}
+        />
       </div>
+      <OfferPlanner basis={basis} cliff={cliff} current={s} />
       <p className="text-sm text-ink-2">{t("sim.scope")}</p>
       <div className="grid grid-cols-2 gap-2" aria-live="polite">
+        {scenario.price_change_pct !== 0 && <>
+          <Stat label={id ? "Pendapatan dari harga" : "Revenue from price change"} value={moneyShort(s.price_revenue, locale, currency)} />
+          <Stat label={id ? "Pendapatan dari program" : "Revenue from program"} value={moneyShort(s.program_revenue, locale, currency)} />
+        </>}
         <Stat label={t("sim.deltaTotal")} value={moneyShort(s.total_delta_mrr, locale, currency)} />
         <Stat label={t("sim.costTotal")} value={moneyShort(s.total_cost, locale, currency)} />
         <Stat testId="sim-saved" label={t("sim.saved")} value={signed(saved, locale)} note={t("sim.savedNote")} tone={saved > 0.5 ? "good" : saved < -0.5 ? "bad" : undefined}>
@@ -193,7 +196,7 @@ export function Simulator({ forecast }: { forecast: Forecast | null }) {
           tone={s.roi === null ? undefined : s.roi >= 0 ? "good" : "bad"}
           note={t("sim.net", { net: `${s.net_gain >= 0 ? "" : "−"}${moneyShort(Math.abs(s.net_gain), locale, currency)}` })}
         >
-          {s.roi !== null && <AnimatedNumber value={s.roi} format={(v) => pct(v, locale, 0)} duration={RESULT_TWEEN} />}
+          {s.roi !== null && <AnimatedNumber testId="program-roi" value={s.roi} format={(v) => pct(v, locale, 0)} duration={RESULT_TWEEN} />}
         </Stat>
         <Stat label={t("sim.breakEven")} value={formatBreakEven(s)}>
           {s.break_even_month !== null && (
@@ -201,6 +204,10 @@ export function Simulator({ forecast }: { forecast: Forecast | null }) {
           )}
         </Stat>
       </div>
+      {scenario.price_change_pct !== 0 && <p data-testid="combined-net" className="text-sm font-semibold">
+        {id ? "Kontribusi gabungan harga dan program setelah biaya" : "Combined price and program contribution after costs"} · {moneyShort(s.combined_net, locale, currency)}
+      </p>}
+      <Sensitivity basis={basis} />
       <div className="grid gap-2">
         <div className="flex flex-wrap gap-x-4 gap-y-1">
           <LegendItem color="var(--brand)" label={t("sim.scenario")} />
@@ -216,7 +223,7 @@ export function Simulator({ forecast }: { forecast: Forecast | null }) {
         <ul className="mt-1 list-disc space-y-1 pl-5">
           <li>{t("fc.assumption", { n: num(basis.new_per_month, locale, 1), source: sourceLabel(basis.new_per_month_source, t) })}</li>
           <li>{locale === "id" ? "Perubahan churn hanya berlaku pada sasaran selama program berjalan. Setelah itu, tingkat churn kembali ke nilai awal." : "The assumed change applies only to eligible customers during the program. Churn rates then return to baseline."}</li>
-          <li>{locale === "id" ? "Perubahan harga tidak otomatis mengubah churn; masukkan dampaknya lewat slider churn." : "A price change does not move churn by itself; enter its churn effect with the churn slider."}</li>
+          <li>{locale === "id" ? "Efek harga pada churn tidak dimodelkan. Slider churn hanya mewakili efek program." : "Price effects on churn are unknown. The churn slider represents only the program effect."}</li>
           <li>
             {scenario.target_age
               ? t("sim.target.cost", { m: scenario.target_age })

@@ -70,6 +70,23 @@ def test_parity_fixture_matches_engine():
             p["duration_months"],
             p["horizon_months"],
             p.get("target_age"),
+            p.get("margin_pct", 100),
         )
         assert result["months"] == case["expected"]["months"]
         assert result["summary"] == case["expected"]["summary"]
+
+
+@pytest.mark.parametrize("price", [-10, 0, 5])
+def test_price_alone_cannot_pay_for_the_program(price):
+    s = simulate(BASIS, 0, price, 2, 3, 6, target_age=2)["summary"]
+    assert s["program_revenue"] == s["customers_saved_end"] == 0
+    assert s["roi"] == -1 and s["break_even_month"] is None
+    assert s["combined_net"] == pytest.approx(s["price_revenue"] - s["total_cost"])
+
+
+def test_margin_applies_to_incremental_revenue_not_program_cost():
+    s = simulate(BASIS, -50, 10, 1, 1, 1, margin_pct=30)["summary"]
+    assert s["price_revenue"] == pytest.approx(900)
+    assert s["program_revenue"] == pytest.approx(550)
+    assert s["net_gain"] == pytest.approx(65)
+    assert s["combined_net"] == pytest.approx(335)

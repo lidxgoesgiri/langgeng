@@ -143,6 +143,7 @@ export function ReportView() {
               cost: money(sc.cost_per_customer, locale, saved?.currency ?? null),
               duration: sc.duration_months,
             })}{" "}
+            {locale === "id" ? "Margin kontribusi" : "Contribution margin"} {sc.margin_pct ?? 100}% ·{" "}
             {sc.target_age ? t("sim.target.cost", { m: sc.target_age }) : t("sim.target.all")}
           </p>
         )}

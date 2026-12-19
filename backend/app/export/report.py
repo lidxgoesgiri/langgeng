@@ -1,5 +1,7 @@
 """Markdown report built only from engine output, signed so edits can be detected."""
 
+from math import ceil
+
 from app.audit.backtest import METHOD as BACKTEST_METHOD
 from app.platform.config import ENGINE_VERSION
 from app.platform.explain import _money, _num, _pct, month_label
@@ -56,14 +58,19 @@ L = {
         "delta_mrr": "Selisih MRR",
         "delta_total": "Tambahan pendapatan",
         "program_cost": "Total biaya program",
-        "net": "Tambahan pendapatan kumulatif setelah biaya program",
-        "scope": "Dampak penawaran adalah asumsi. Perubahan harga berlaku untuk semua pelanggan sepanjang proyeksi. ROI dan impas memakai tambahan pendapatan dikurangi biaya program, tanpa memperhitungkan margin atau biaya operasional lainnya.",
+        "net": "Kontribusi program setelah biaya",
+        "margin": "margin kontribusi",
+        "price_revenue": "Dampak harga pada pendapatan",
+        "program_revenue": "Tambahan pendapatan program pada harga yang sama",
+        "combined": "Kontribusi gabungan setelah biaya",
+        "trend_wins": "Tren tiga bulan lebih akurat pada pengujian ini.",
+        "scope": "Dampak penawaran adalah asumsi. Perubahan harga berlaku untuk semua pelanggan sepanjang proyeksi. ROI program dan impas membandingkan dua skenario pada harga yang sama. Kalikan tambahan pendapatan program dengan margin kontribusi lalu kurangi biaya program. Perhitungan ini mengecualikan biaya operasional lain.",
         "excluded": "Bulan langganan ke-{age}: churn kelompok {cohort} mencapai {observed}. Simulasi memakai {base}% karena lonjakan ini diasumsikan tidak berulang.",
         "shared": "Lonjakan pada bulan langganan ke-{age} terlihat pada data gabungan. Simulasi tetap memakai tingkat dasar {base}%.",
         "comparison": "MAPE pembanding pada titik yang sama: nilai terakhir {last}, tren tiga bulan {trend}.",
         "horizon": "Uji 1–3 bulan mencakup {months} bulan kalender unik. Jendela uji dapat tumpang tindih. Uji ini tidak memvalidasi bulan berikutnya atau ROI.",
         "no_mape": "MAPE tidak tersedia karena semua nilai aktual nol.",
-        "roi": "ROI kumulatif",
+        "roi": "ROI program",
         "break_even": "Bulan impas",
         "never": "tidak tercapai dalam horizon",
         "no_cost": "tanpa biaya",
@@ -129,14 +136,19 @@ L = {
         "delta_mrr": "MRR difference",
         "delta_total": "Added revenue",
         "program_cost": "Total program cost",
-        "net": "Cumulative added revenue after program costs",
-        "scope": "The offer effect is assumed. Price changes apply to all customers throughout the forecast. ROI and break-even use added revenue less program costs, before margins and other operating expenses.",
+        "net": "Program contribution after costs",
+        "margin": "contribution margin",
+        "price_revenue": "Price effect on revenue",
+        "program_revenue": "Added program revenue at the same price",
+        "combined": "Combined contribution after costs",
+        "trend_wins": "The three-month trend was more accurate in this test.",
+        "scope": "The offer effect is assumed. Price changes apply to all customers throughout the forecast. Program ROI and break-even compare offers at the same price. Multiply added program revenue by the contribution margin and subtract program costs. Other operating expenses are excluded.",
         "excluded": "In subscription month {age}, the {cohort} cohort lost {observed}. The simulation uses {base}% because it assumes this spike will not recur.",
         "shared": "The spike in subscription month {age} appears in the pooled data. The simulation retains a baseline rate of {base}%.",
         "comparison": "Baseline MAPE on the same points: last count {last}, three-month trend {trend}.",
         "horizon": "The 1–3 month test spans {months} distinct calendar months. Test windows can overlap. This does not validate later months or ROI.",
         "no_mape": "MAPE is unavailable because all actual counts are zero.",
-        "roi": "Cumulative ROI",
+        "roi": "Program ROI",
         "break_even": "Break-even month",
         "never": "not reached within the horizon",
         "no_cost": "no cost",
@@ -302,6 +314,7 @@ def build_report(
         lines += [
             f"{t['params']}: {t['churn_change']} {_num(p['churn_change_pct'], locale, 0)}%, "
             f"{t['price_change']} {_num(p['price_change_pct'], locale, 0)}%, "
+            f"{t['margin']} {_num(p['margin_pct'], locale, 2)}%, "
             f"{t['cost']} {_money(p['cost_per_customer'], locale, cur, exact=True)}, "
             f"{t['duration']} {p['duration_months']} {t['months']}"
             + (f", {t['target'].format(m=p['target_age'])}." if p.get("target_age") else "."),
@@ -318,11 +331,49 @@ def build_report(
         lines += [
             "",
             f"- {t['delta_total']}: {_money(s['total_delta_mrr'], locale, cur)}",
+            f"- {t['price_revenue']}: {_money(s['price_revenue'], locale, cur)}",
+            f"- {t['program_revenue']}: {_money(s['program_revenue'], locale, cur)}",
+            f"- {t['combined']}: {_money(s['combined_net'], locale, cur)}",
             f"- {t['program_cost']}: {_money(s['total_cost'], locale, cur)}",
             f"- {t['net']}: {_money(s['net_gain'], locale, cur)}",
             f"- {t['break_even']}: {break_even}",
             "",
         ]
+
+        if allocation := scenario.get("allocation"):
+            age = allocation["target_age"]
+            idn = locale == "id"
+            names = {
+                "all": "Semua pelanggan" if idn else "Every customer",
+                "target": f"Bulan ke-{age}" if idn else f"Month {age} only",
+                "skip": "Tanpa program" if idn else "No program",
+            }
+            heading = "Anggaran program" if idn else "Program budget"
+            label = (
+                "Pilihan dengan kontribusi terbesar"
+                if idn
+                else "Highest contribution within budget"
+            )
+            lines += [
+                f"### {heading} · {_money(p['budget'], locale, cur, exact=True)}",
+                "",
+                f"**{label} · {names[allocation['choice']]}**",
+                "",
+                (
+                    "Estimasi biaya dibulatkan ke atas. Asumsi dan durasi tetap. Hasil di atas memakai pilihan pengguna."
+                    if idn
+                    else "Estimated costs are rounded up for display. Assumptions and duration stay fixed. Results above use the selected scenario."
+                ),
+                "",
+            ]
+            scale = 1 if cur == "IDR" else 100
+            for key, option in allocation["options"].items():
+                displayed_cost = ceil(option["total_cost"] * scale) / scale
+                lines.append(
+                    f"- {names[key]} · {t['program_cost']} {_money(displayed_cost, locale, cur, exact=True)}"
+                    f" · {t['net']} {_money(option['net_gain'], locale, cur)}"
+                )
+            lines.append("")
 
     lines += [f"## {t['backtest']}", ""]
     if backtest:
@@ -337,6 +388,8 @@ def build_report(
                     trend=_pct(benchmark["trend_mape"], locale),
                 ),
             ]
+            if benchmark["trend_mape"] < backtest["mape"]:
+                lines.append("- " + t["trend_wins"])
         else:
             lines.append("- " + t["no_mape"])
         lines += [

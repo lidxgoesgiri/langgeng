@@ -35,6 +35,8 @@ export const DEFAULT_SCENARIO: ScenarioParams = {
   duration_months: 6,
   horizon_months: 12,
   target_age: null,
+  margin_pct: 100,
+  budget: null,
 };
 
 const CSV_KEY = "langgeng:csv";
@@ -134,7 +136,7 @@ export function LabProvider({ children }: { children: ReactNode }) {
     const startCost = (basis: SimulationBasis) => {
       if (costFor.current === source) return;
       costFor.current = source;
-      setScenarioState((s) => ({ ...s, cost_per_customer: costScale(basis).suggested, target_age: null }));
+      setScenarioState((s) => ({ ...s, cost_per_customer: costScale(basis).suggested, target_age: null, budget: null }));
     };
     const ctrl = new AbortController();
     const run = async () => {
@@ -215,7 +217,9 @@ export function LabProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!source) return;
     try {
-      sessionStorage.setItem(STATE_KEY, JSON.stringify({ source, segments, scenario, currency }));
+      const budget = scenario.budget;
+      const saved = budget != null && (budget < 0 || budget > Number.MAX_SAFE_INTEGER) ? { ...scenario, budget: null } : scenario;
+      sessionStorage.setItem(STATE_KEY, JSON.stringify({ source, segments, scenario: saved, currency }));
     } catch {
       // Never show a report for a previous scenario when the current one could not be saved.
       try { sessionStorage.removeItem(STATE_KEY); } catch { /* Storage disabled */ }
@@ -223,7 +227,11 @@ export function LabProvider({ children }: { children: ReactNode }) {
   }, [source, segments, scenario, currency]);
 
   const setScenario = useCallback((p: Partial<ScenarioParams>) => setScenarioState((s) => ({ ...s, ...p })), []);
-  const setSegments = useCallback((s: string[]) => setSegmentsState([...s].sort()), []);
+  const setSegments = useCallback((s: string[]) => {
+    setSegmentsState([...s].sort());
+    // A different population can have a different flagged age, or no signal at all.
+    setScenarioState(prev => ({ ...prev, target_age: null, budget: null }));
+  }, []);
   const retry = useCallback(() => setAttempt((a) => a + 1), []);
   const retryExplain = useCallback(() => setExplainAttempt((a) => a + 1), []);
 

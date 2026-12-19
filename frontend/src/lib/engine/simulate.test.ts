@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { ScenarioParams, SimulationBasis } from "@/lib/api/types";
 
 import cases from "./parity_cases.json";
-import { costScale, simulate } from "./simulate";
+import { bestOffer, costScale, simulate } from "./simulate";
 
 type Case = { name: string; basis: SimulationBasis; params: ScenarioParams; expected: ReturnType<typeof simulate> };
 
@@ -34,5 +34,37 @@ describe("intervention cost slider", () => {
 
   it("scales down to a $29 plan without float noise", () => {
     expect(costScale(basis(29))).toEqual({ step: 0.1, max: 14.5, suggested: 0.9 });
+  });
+});
+
+describe("fixed-duration budget choices", () => {
+  const basis = (cases as unknown as Case[]).find(c => c.name === "komunitas")!.basis;
+  const params = { duration_months: 6, horizon_months: 12, churn_change_pct: -20, cost_per_customer: 2800, price_change_pct: 0 };
+  const offers = [null, 2].map(target => ({ target, summary: simulate(basis, { ...params, target_age: target }).summary }));
+  it("maximizes contribution, even when the cheaper offer has better ROI", () => {
+    expect(bestOffer(offers, 0)).toBeNull();
+    expect(bestOffer(offers, 1_000_000)?.target).toEqual(2);
+    expect(offers[1].summary.roi!).toBeGreaterThan(offers[0].summary.roi!);
+    expect(bestOffer(offers, 10_000_000)).toEqual(offers[0]);
+  });
+  it("compares unrounded cost, includes equality and breaks ties by lower cost", () => {
+    const limit = offers[1].summary.total_cost;
+    expect(bestOffer(offers, limit - 0.001)).toBeNull();
+    expect(bestOffer(offers, limit)).toBe(offers[1]);
+    const tied = { target: null, summary: { ...offers[1].summary, total_cost: limit + 1 } };
+    expect(bestOffer([tied, offers[1]], limit + 1)).toBe(offers[1]);
+  });
+  it("never credits a program with the price increase", () => {
+    const summary = simulate(basis, { ...params, target_age: 2, price_change_pct: 5, churn_change_pct: 0 }).summary;
+    expect(summary.combined_net).toBeGreaterThan(0);
+    expect(summary.roi).toBe(-1);
+    expect(summary.break_even_month).toBeNull();
+    expect(bestOffer([{ target: 2, summary }], 1_000_000)).toBeNull();
+  });
+  it("respects margin and can recommend a free program", () => {
+    const zero = simulate(basis, { ...params, margin_pct: 0 }).summary;
+    expect(bestOffer([{ target: null, summary: zero }], 1e8)).toBeNull();
+    const free = simulate(basis, { ...params, cost_per_customer: 0 }).summary;
+    expect(bestOffer([{ target: null, summary: free }], 0)?.summary.roi).toBeNull();
   });
 });

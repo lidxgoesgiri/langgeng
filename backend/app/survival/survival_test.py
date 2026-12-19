@@ -143,3 +143,17 @@ def test_identical_groups_do_not_differ():
     same = [Spell(1, True)] * 5 + [Spell(2, True)] * 5 + [Spell(4, False)] * 30
     r = log_rank({"A": same, "B": list(same), "C": list(same)})
     assert r["df"] == 2 and r["chi2"] == pytest.approx(0.0, abs=1e-9) and r["p_value"] == 1.0
+
+
+def test_pooled_spike_can_include_a_cohort_with_no_loss():
+    from app.survival.engine import CohortCurve
+
+    cohorts = []
+    pooled = []
+    for i, lost in enumerate([40, 40, 40, 0]):
+        spells = [Spell(1, True)] * 5 + [Spell(2, True)] * lost + [Spell(4, False)] * (95 - lost)
+        cohorts.append(CohortCurve(str(i), 100, kaplan_meier(spells)))
+        pooled.extend(spells)
+    f = headline_finding(cohorts, kaplan_meier(pooled))
+    assert (f["type"], f["lost_customers"], f["at_risk"]) == ("age_spike", 120, 380)
+    assert f["cohort_range"] == {"count": 4, "low": 0, "high": 0.421053}
