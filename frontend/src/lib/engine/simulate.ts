@@ -140,8 +140,8 @@ export function simulate(basis: SimulationBasis, p: ScenarioParams): SimResult {
 export type Offer = { target: number | null; summary: SimResult["summary"] };
 
 // Fixed assumptions and duration. A tie goes to the cheaper offer, then input order.
-export function bestOffer(offers: Offer[], budget: number): Offer | null {
-  let best: Offer | null = null;
+export function bestOffer<T extends Offer>(offers: T[], budget: number): T | null {
+  let best: T | null = null;
   for (const offer of offers) {
     const { total_cost, net_gain } = offer.summary;
     if (total_cost > budget || net_gain <= 0) continue;
@@ -149,6 +149,43 @@ export function bestOffer(offers: Offer[], budget: number): Offer | null {
         (net_gain === best.summary.net_gain && total_cost < best.summary.total_cost)) best = offer;
   }
   return best;
+}
+
+type Candidate = Offer & { duration: number };
+
+export function diagnostics(basis: SimulationBasis, params: ScenarioParams) {
+  // The slider uses integer percentages. Test every step until the offer pays for itself.
+  let minimum = null;
+  for (let v = 0; v <= 60; v++) {
+    if (simulate(basis, { ...params, churn_change_pct: -v }).summary.net_gain >= 0) {
+      minimum = v;
+      break;
+    }
+  }
+  const stress = simulate({ ...basis, new_per_month: basis.new_per_month * 1.1 }, params).summary.total_cost;
+  return { minimum, stress };
+}
+
+/** Same search order and tie break as backend/app/simulate/planner.py. */
+export function planOffers(basis: SimulationBasis, params: ScenarioParams, age: number | null) {
+  const targets = age ? [null, age] : [null];
+  const forDuration = (duration: number): Candidate[] => targets.map(target => ({
+    duration, target,
+    summary: simulate(basis, { ...params, target_age: target, duration_months: duration }).summary,
+  }));
+  const offers = forDuration(params.duration_months);
+  const selected = diagnostics(basis, params);
+  const budget = params.budget;
+  const max = params.max_duration_months;
+  const candidates = max && budget != null
+    ? Array.from({length: max}, (_, i) => i + 1).flatMap(m => m === params.duration_months ? offers : forDuration(m))
+    : offers;
+  const best = budget == null ? null : bestOffer(candidates, budget);
+  const lower = budget == null ? null : bestOffer(candidates, budget * 0.8);
+  const applied = !!best && best.target === (params.target_age ?? null) && best.duration === params.duration_months;
+  const check = best && !applied
+    ? diagnostics(basis, { ...params, target_age: best.target, duration_months: best.duration }) : selected;
+  return { offers, selected, best, lower, applied, check, count: candidates.length };
 }
 
 /** Intervention-cost slider from what an active customer pays per month (ARPU): up to half of it

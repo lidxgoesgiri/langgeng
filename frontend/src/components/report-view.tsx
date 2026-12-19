@@ -203,7 +203,8 @@ export function ReportView() {
               <ShieldAlert />
               {t("report.tamper")}
             </Button>
-            <ButtonLink href="/lab" variant="ghost">
+            <ButtonLink href={saved?.source.kind === "csv" ? "/lab?source=upload#simulator" :
+              saved ? "/lab?dataset=" + saved.source.id + "#simulator" : "/lab"} variant="ghost">
               {t("report.back")}
             </ButtonLink>
           </div>

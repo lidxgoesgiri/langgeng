@@ -264,3 +264,35 @@ test("stress results show both wins and losses", async ({ page }) => {
   await expect(panel).toContainText("14/30");
   await expect(panel).toContainText("80.74%");
 });
+
+test("the scenario survives the report, a reload and a second report", async ({ page }) => {
+  await page.goto("/lab?dataset=komunitas#simulator");
+  await expect(page.getByTestId("cohort-range")).toContainText("22.58%–39.06%");
+  const input = page.getByRole("spinbutton", { name: /Total spending limit/ });
+  const choice = page.getByTestId("budget-choice");
+  await input.fill("500000");
+  await expect(choice).toContainText("No program");
+  await page.getByRole("combobox", { name: /Durations to compare/ }).selectOption("12");
+  await expect(choice).toContainText("Month 2 only · 4 months");
+  await choice.getByRole("button", { name: "Apply choice" }).click();
+  await expect(choice).toContainText("Already selected");
+  await page.getByRole("link", { name: /Report/ }).last().click();
+  await expect(page.getByText(/Highest contribution within budget · Month 2 only · 4 months/)).toBeVisible();
+  await expect(page.getByText(/Active scenario · Month 2 only · 4 months/)).toBeVisible();
+  await page.getByRole("link", { name: "Back to the lab" }).click();
+  await expect(page.getByTestId("cohort-range")).toContainText("22.58%–39.06%");
+  await expect(input).toHaveValue("500000");
+  await expect(page.getByTestId("active-scenario")).toContainText("4 months");
+  await page.reload();
+  await expect(input).toHaveValue("500000");
+  await expect(page.getByTestId("budget-choice")).toContainText("Already selected");
+  await page.getByRole("link", { name: /Report/ }).last().click();
+  await expect(page.getByText(/Active scenario · Month 2 only · 4 months/)).toBeVisible();
+});
+
+test("the landing budget link opens the community plan", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Optimize a budget of IDR 1M" }).click();
+  await expect(page.getByTestId("budget-choice")).toContainText("Month 2 only · 7 months");
+  await expect(page.getByTestId("budget-choice")).toContainText("24 offers tested");
+});

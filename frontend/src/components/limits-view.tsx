@@ -5,6 +5,7 @@ import { CircleCheck, CircleX } from "lucide-react";
 import type { Locale } from "@/lib/api/types";
 import seeds from "@/lib/evidence/seeds.json";
 import benchmark from "@/lib/evidence/benchmark.json";
+import horizons from "@/lib/evidence/horizons.json";
 import { pct } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 
@@ -16,8 +17,8 @@ const NOTES: Record<Locale, { title: string; body: string }[]> = {
     { title: "Censoring assumption", body: "Kaplan–Meier assumes customers still active at the analysis date would behave like the others had we watched longer. A churn inside a month still running at the analysis date is held back so the newest month is not biased upward." },
     { title: "Monthly resolution", body: "Ages are counted in monthiversaries from the join date. Day-level timing inside a month is not modelled. A join or churn dated on the 1st belongs to the month that ends that day, everywhere, so active customers always add up. A curve stops before a month with fewer than 5 customers at risk." },
     { title: "Forecasts assume tomorrow looks like the pooled past", body: "The forecast applies past age-specific hazards to today's customers and assumes new customers arrive at the last 3 months' average. Seasonality, promotions and price changes are not modelled; the backtest shows where that breaks (the learning-community demo misses its July surge and November dip, and says so)." },
-    { title: "Prediction intervals, honestly scoped", body: "Bands include hazard estimation error, month-to-month randomness and arrival-rate dispersion (Gamma-Poisson fitted to 12 months of joins). They do not include structural breaks. Coverage is reported per dataset below." },
-    { title: "The simulator is a lever, not a promise", body: "A −20% change reduces the churn rate of eligible customers by one fifth during the intervention. Prices apply to all customers. Program ROI compares two scenarios at the same price using a fixed contribution margin. Price effects on churn are unknown. The budget optimizer ranks positive program contributions after costs within the estimated spending limit, holding duration fixed. Costs are per active customer per month. Targeting the finding's month changes only that month's hazard and charges only the customers entering it." },
+    { title: "Prediction intervals, honestly scoped", body: "Bands include hazard estimation error, month-to-month randomness and arrival-rate dispersion (Gamma-Poisson fitted to 12 months of joins). They do not include structural breaks. For the three demos only, intervals are widened by forecast month using separate synthetic calibration runs. Coverage is reported per dataset below." },
+    { title: "The simulator is a lever, not a promise", body: "A −20% change reduces the churn rate of eligible customers by one fifth during the intervention. Prices apply to all customers. Program ROI compares two scenarios at the same price using a fixed contribution margin. Price effects on churn are unknown. The budget optimizer ranks positive program contributions after costs within the estimated spending limit. It keeps the duration fixed unless asked to search 1–12 months. Costs are per active customer per month. Targeting the finding's month changes only that month's hazard and charges only the customers entering it." },
     { title: "Currency", body: "Amounts follow the currency marked in the CSV (Rp, $, €, £). Plain numbers are shown without a symbol and are never converted; the cost slider scales from what a customer pays per month." },
     { title: "Small groups", body: "Cohorts or segments under 30 customers are flagged as indicative next to their numbers." },
     { title: "What Claude does and does not do", body: "Claude (Anthropic API) only writes the words of the explanation panel. It receives aggregate facts, never CSV rows, and must reference every number through a named placeholder. Any digit it writes itself fails the number guard and the deterministic template is shown instead. The finding and timing use fixed wording. In the supporting bullets, number words and the reasoning between facts are not machine-checked, so read the panel as a summary and the charts as the evidence. Without an API key the template answers." },
@@ -31,8 +32,8 @@ const NOTES: Record<Locale, { title: string; body: string }[]> = {
     { title: "Asumsi sensor", body: "Kaplan–Meier mengasumsikan pelanggan yang masih aktif pada tanggal analisis akan berperilaku seperti yang lain jika diamati lebih lama. Churn di bulan yang masih berjalan ditahan agar bulan terbaru tidak bias ke atas." },
     { title: "Resolusi bulanan", body: "Umur dihitung per monthiversary dari tanggal bergabung. Waktu harian di dalam bulan tidak dimodelkan. Pendaftaran atau churn bertanggal 1 masuk ke bulan yang berakhir pada hari itu, di semua hitungan, sehingga jumlah pelanggan aktif selalu cocok. Kurva berhenti sebelum bulan dengan kurang dari 5 pelanggan berisiko." },
     { title: "Forecast mengasumsikan besok mirip masa lalu gabungan", body: "Forecast menerapkan hazard per umur masa lalu ke pelanggan hari ini dan mengasumsikan pelanggan baru datang setara rata-rata 3 bulan terakhir. Musim, promo, dan perubahan harga tidak dimodelkan; backtest menunjukkan di mana ini gagal (demo komunitas belajar meleset saat lonjakan Juli dan anjlok November, dan mengakuinya)." },
-    { title: "Interval prediksi dengan cakupan yang jujur", body: "Pita mencakup galat estimasi hazard, keacakan bulanan, dan dispersi kedatangan (Gamma-Poisson dari 12 bulan data join). Pita tidak mencakup patahan struktural. Cakupan dilaporkan per dataset di bawah." },
-    { title: "Simulator adalah tuas, bukan janji", body: "Perubahan churn −20% menurunkan tingkat churn pelanggan sasaran sebesar seperlima selama program berjalan. Harga berlaku bagi semua pelanggan. ROI program membandingkan dua skenario pada harga yang sama dengan margin kontribusi tetap. Pengaruh harga pada churn belum diketahui. Optimasi anggaran memilih kontribusi positif terbesar setelah biaya dengan estimasi biaya dalam anggaran dan durasi tetap. Biaya dihitung per pelanggan aktif per bulan. Jika bulan temuan ditargetkan, hanya hazard bulan itu yang berubah dan biaya hanya untuk pelanggan yang memasukinya." },
+    { title: "Interval prediksi dengan cakupan yang jujur", body: "Pita mencakup galat estimasi hazard, keacakan bulanan, dan dispersi kedatangan (Gamma-Poisson dari 12 bulan data join). Pita tidak mencakup patahan struktural. Khusus tiga demo, interval dilebarkan per bulan proyeksi memakai data kalibrasi sintetis terpisah. Cakupan dilaporkan per dataset di bawah." },
+    { title: "Simulator adalah tuas, bukan janji", body: "Perubahan churn −20% menurunkan tingkat churn pelanggan sasaran sebesar seperlima selama program berjalan. Harga berlaku bagi semua pelanggan. ROI program membandingkan dua skenario pada harga yang sama dengan margin kontribusi tetap. Pengaruh harga pada churn belum diketahui. Optimasi anggaran memilih kontribusi positif terbesar setelah biaya dengan estimasi biaya dalam anggaran. Durasi tetap kecuali diminta mencari 1–12 bulan. Biaya dihitung per pelanggan aktif per bulan. Jika bulan temuan ditargetkan, hanya hazard bulan itu yang berubah dan biaya hanya untuk pelanggan yang memasukinya." },
     { title: "Mata uang", body: "Nominal mengikuti mata uang yang tertulis di CSV (Rp, $, €, £). Angka polos ditampilkan tanpa simbol dan tidak pernah dikonversi; slider biaya diskalakan dari yang dibayar pelanggan per bulan." },
     { title: "Kelompok kecil", body: "Cohort atau segmen di bawah 30 pelanggan ditandai indikatif di samping angkanya." },
     { title: "Apa yang dilakukan dan tidak dilakukan Claude", body: "Claude (Anthropic API) hanya menulis kata-kata panel penjelasan. Ia menerima fakta agregat, tidak pernah baris CSV, dan wajib merujuk setiap angka lewat placeholder bernama. Digit yang ia tulis sendiri gagal di number guard dan template deterministik yang ditampilkan. Temuan dan waktu tindakan memakai teks tetap. Dalam konteks tambahan, angka yang ditulis dengan kata dan penalaran antarfakta tetap perlu diperiksa. Tanpa API key, template yang menjawab." },
@@ -135,6 +136,38 @@ export function LimitsView() {
         </p>
         <a className="text-sm text-brand underline" href="https://github.com/lidxgoesgiri/langgeng/blob/main/backend/cmd/benchmark_seeds.py">
           {locale === "id" ? "Skrip reproduksi" : "Reproduction script"} · {seeds.first_seed}–{seeds.last_seed}
+        </a>
+      </section>
+      <section aria-labelledby="horizons" className="grid min-w-0 gap-3 rounded-2xl border border-line bg-surface p-5">
+        <h2 id="horizons" className="text-lg font-semibold">
+          {locale === "id" ? "Kalibrasi interval per bulan proyeksi" : "Interval calibration by forecast month"}
+        </h2>
+        <p className="text-sm text-ink-2">
+          {locale === "id"
+            ? "Interval demo dilebarkan per bulan memakai 30 dataset kalibrasi. Tabel menilai 30 dataset lain dengan 3 titik potong, jadi 90 forecast per bulan. Angka menunjukkan berapa hasil aktual yang masuk interval 95%, sebelum → sesudah kalibrasi. CSV unggahan tetap memakai interval tanpa kalibrasi."
+            : "Demo intervals are widened per month using 30 calibration datasets. The table scores 30 other datasets at 3 cutoffs each, so 90 forecasts per month. Each cell counts actual values inside the 95% interval, before → after calibration. Uploaded CSVs keep the uncalibrated intervals."}
+        </p>
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-labelledby="horizon-results">
+          <table className="w-full text-sm text-right">
+            <caption id="horizon-results" className="py-2 text-left font-semibold">
+              {locale === "id" ? "Hasil aktual dalam interval 95%, dari 90" : "Actual values inside the 95% interval, out of 90"}
+            </caption>
+            <thead><tr className="text-ink-2">
+              <th className="p-2 text-left" scope="col">Dataset</th>
+              {[1, 2, 3, 4, 5, 6].map(m => <th key={m} className="p-2" scope="col">{locale === "id" ? "Bulan " : "Month "}{m}</th>)}
+              <th className="p-2" scope="col">{locale === "id" ? "Lebar 95%, bulan 6" : "95% width, month 6"}</th>
+            </tr></thead>
+            <tbody>{Object.entries(horizons.results).map(([name, steps]) => (
+              <tr key={name} className="num border-t border-hairline">
+                <th scope="row" className="p-2 text-left">{NAMES[name] ?? name}</th>
+                {steps.map((s, i) => <td key={i} className="p-2 whitespace-nowrap">{s.raw_95.hits} → {s.adjusted_95.hits}</td>)}
+                <td className="p-2 whitespace-nowrap">{Math.round(steps[5].raw_95.width)} → {Math.round(steps[5].adjusted_95.width)}</td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+        <a className="text-sm text-brand underline" href="https://github.com/lidxgoesgiri/langgeng/blob/main/backend/cmd/validate_horizons.py">
+          {locale === "id" ? "Skrip reproduksi" : "Reproduction script"} · seed {horizons.calibration.join("–")} / {horizons.evaluation.join("–")}
         </a>
       </section>
       <section className="grid gap-4">

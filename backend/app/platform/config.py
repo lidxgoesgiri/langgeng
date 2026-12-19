@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from functools import cache
 
 API_VERSION = "0.1.0"
-ENGINE_VERSION = "langgeng-engine-1.2"
+ENGINE_VERSION = "langgeng-engine-1.3"
 # Simulation and copy changes must not resample forecast intervals for identical inputs.
 FORECAST_SEED_VERSION = "langgeng-engine-1.1"
 MAX_UPLOAD_BYTES = 4 * 1024 * 1024  # Vercel Functions reject request bodies over 4.5 MB

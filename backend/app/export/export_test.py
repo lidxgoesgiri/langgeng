@@ -76,3 +76,15 @@ def test_price_only_gain_stays_out_of_signed_report_roi(client):
     assert "Added program revenue at the same price: IDR\xa00" in md
     assert "-100.0%" in md and "not reached within the horizon" in md
     assert client.post("/v1/report/verify", json={"markdown": md}).json()["valid"]
+
+
+def test_report_separates_recommendation_from_active_scenario(client):
+    params = {"budget": 500_000, "cost_per_customer": 2800, "max_duration_months": 12}
+    response = client.post("/v1/report", json=demo("komunitas", locale="en", scenario=params))
+    md = response.json()["markdown"]
+    assert "Highest contribution within budget · Month 2 only · 4 months" in md
+    assert "Durations evaluated · 1–12 months" in md
+    assert "### Active scenario · Every customer · 6 months" in md
+    assert "Active scenario exceeds the budget." in md
+    assert "calibrated by horizon on separate synthetic data" in md
+    assert client.post("/v1/report/verify", json={"markdown": md}).json()["valid"]

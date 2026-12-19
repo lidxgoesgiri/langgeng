@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Request
 from pydantic import Field
 
+from app.forecast.calibration import calibrate_demo
 from app.forecast.engine import forecast
 from app.ingest.service import resolve
 from app.platform import ratelimit
@@ -34,6 +35,7 @@ def forecast_route(body: ForecastRequest, request: Request) -> dict:
             ds.fingerprint,
             body.new_customers_per_month,
         )
+        calibrate_demo(result, ds, body.new_customers_per_month)
         return signed(
             {"analysis_date": ds.analysis_date.isoformat(), "dataset": ds.describe(), **result}
         )

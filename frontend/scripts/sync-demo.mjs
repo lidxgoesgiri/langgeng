@@ -35,6 +35,7 @@ copyFileSync(
 const report = JSON.parse(readFileSync(join(backend, "evals", "benchmark_report.json"), "utf8"));
 const evidence = join(root, "src", "lib", "evidence");
 mkdirSync(evidence, { recursive: true });
+copyFileSync(join(backend, "evals", "horizons.json"), join(evidence, "horizons.json"));
 copyFileSync(join(backend, "evals", "seeds.json"), join(evidence, "seeds.json"));
 const { engine_version, summary, forecast_backtest, cases } = report;
 writeFileSync(

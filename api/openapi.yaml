@@ -160,7 +160,9 @@ paths:
       summary: Simulate Route
       description: 'Compare prices and retention at a fixed margin. Optional budget selects the largest
 
-        positive program contribution among affordable full-audience and flagged-month offers.'
+        positive program contribution among affordable full-audience and flagged-month offers.
+
+        Set max_duration_months to search 1 through that limit, or omit for a fixed duration.'
       operationId: simulate_route_v1_analysis_simulate_post
       requestBody:
         content:
@@ -484,6 +486,13 @@ components:
             minimum: 0.0
           - type: 'null'
           title: Budget
+        max_duration_months:
+          anyOf:
+          - type: integer
+            maximum: 12.0
+            minimum: 1.0
+          - type: 'null'
+          title: Max Duration Months
         margin_pct:
           type: number
           maximum: 100.0
