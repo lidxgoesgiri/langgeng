@@ -119,7 +119,7 @@ export function AttentionBanner({ finding }: { finding: Finding }) {
   const reduce = useReducedMotion();
   const stable = finding.type === "stable";
   // No comparison churn means no ratio: say so instead of leaving a gap in the sentence.
-  const sentence = t(`banner.${finding.type}${!stable && !finding.ratio ? ".alone" : ""}` as MessageKey, {
+  const sentence = t(`banner.${finding.type}${!stable && !finding.ratio ? ".alone" : ""}${stable && finding.hazard === null ? ".none" : ""}` as MessageKey, {
     cohort: monthLabel(finding.cohort, locale),
     month: finding.month ?? "",
     pct: pct(finding.hazard, locale),
@@ -173,7 +173,7 @@ export function engineWarning(text: string): { code: string; params: Record<stri
 
 export function ExplainPanel({ explain, loading }: { explain: Explain | null; loading: boolean }) {
   const { t } = useI18n();
-  const { setScenario, retryExplain } = useLab();
+  const { setScenario, retryExplain, data } = useLab();
   if (!explain && !loading) {
     // No bundled text to fall back on (segments or a CSV) and the live call failed.
     return (
@@ -223,7 +223,7 @@ export function ExplainPanel({ explain, loading }: { explain: Explain | null; lo
         </ul>
       )}
       <div className="flex flex-wrap gap-2">
-        {explain.actions.map((a) => (
+        {(data?.forecast ? explain.actions : []).map((a) => (
           <Button
             key={a.id}
             variant={a.preset ? "default" : "outline"}

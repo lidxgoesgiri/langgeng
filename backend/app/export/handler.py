@@ -108,6 +108,7 @@ def report_route(body: ReportRequest, request: Request) -> dict:
     signature = re.search(r"Signature: (\S+)\s*$", markdown)
     return {
         "markdown": markdown,
+        "scenario_included": scenario is not None,
         "filename": f"langgeng-{meta['slug']}-{ds.analysis_date.isoformat()}-{body.locale}.md",
         "signature": signature.group(1) if signature else None,
         "analysis_date": ds.analysis_date.isoformat(),

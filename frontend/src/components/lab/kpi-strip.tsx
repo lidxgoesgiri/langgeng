@@ -97,7 +97,7 @@ export function KpiStrip({ kpis, forecast, analysisDate, currency }: { kpis: Kpi
         label={t("kpi.churn")}
         help={t("kpi.churnHelp")}
         value={kpis.monthly_churn_rate === null ? pct(null, locale) : count(kpis.monthly_churn_rate, (v) => pct(v, locale))}
-        period={monthLabel(kpis.period, locale)}
+        period={monthLabel(kpis.period, locale) + (kpis.churn_base > 0 && kpis.churn_base < 30 ? " · " + t("kpi.smallBase", { n: num(kpis.churn_base, locale) }) : "")}
         trend={
           churnDelta === null
             ? undefined
@@ -116,7 +116,7 @@ export function KpiStrip({ kpis, forecast, analysisDate, currency }: { kpis: Kpi
         label={t("kpi.atRisk")}
         help={t("kpi.atRiskHelp")}
         value={count(kpis.mrr_at_risk, (v) => moneyShort(v, locale, currency))}
-        period={t("kpi.ofMrr", { mrr: moneyShort(kpis.mrr, locale, currency) })}
+        period={t("kpi.ofMrr", { mrr: moneyShort(kpis.mrr, locale, currency) }) + (kpis.churn_base < 30 ? " · " + t("kpi.smallRisk") : "")}
         trend={{ text: t("kpi.lostLast", { amount: moneyShort(kpis.mrr_lost_last_month, locale, currency) }), direction: "flat", good: null }}
       />
     </div>

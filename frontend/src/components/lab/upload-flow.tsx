@@ -168,6 +168,7 @@ export function UploadFlow({ compact = false, onAnalysed }: { compact?: boolean;
                 })}
               </p>
             )}
+            {s && !!s.joined_after_analysis && <p className="text-sm text-risk">{t("warn.JOIN_AFTER_ANALYSIS", { count: num(s.joined_after_analysis, locale) })}</p>}
             {s && !s.forecast_ready && <p className="text-sm text-risk">{t("upload.noForecast")}</p>}
             {Object.keys(report.columns.mapped).length > 0 && (
               <p className="text-xs text-ink-3">

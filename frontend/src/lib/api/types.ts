@@ -244,6 +244,7 @@ export type Validation = {
     plans: [string, number][];
     history_months: number;
     forecast_ready: boolean;
+    joined_after_analysis?: number;
   } | null;
 };
 
@@ -260,6 +261,6 @@ export type ScenarioParams = {
   target_age?: number | null;
 };
 
-export type Report = { markdown: string; filename: string; signature: string | null; analysis_date: string };
+export type Report = { markdown: string; filename: string; signature: string | null; analysis_date: string; scenario_included?: boolean };
 
 export type ApiErrorBody = { error: { code: string; message: string; details: Record<string, unknown>[] } };

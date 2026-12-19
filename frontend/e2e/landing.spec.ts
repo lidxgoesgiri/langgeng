@@ -271,7 +271,7 @@ test("the scenario survives the report, a reload and a second report", async ({ 
   const input = page.getByRole("spinbutton", { name: /Total spending limit/ });
   const choice = page.getByTestId("budget-choice");
   await input.fill("1e30");
-  await expect(page.getByRole("alert").filter({ hasText: "Enter a budget between 0 and" })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "That budget is too large." })).toBeVisible();
   await input.fill("500000");
   await expect(choice).toContainText("No program");
   await page.getByRole("combobox", { name: /Durations to compare/ }).selectOption("12");

@@ -39,6 +39,7 @@ def validate(body: ValidateRequest, request: Request) -> dict:
             "first_join": min(c.join for c in customers).isoformat(),
             "last_join": max(c.join for c in customers).isoformat(),
             "customers": len(kept),
+            "joined_after_analysis": len(customers) - len(kept),
             "active": sum(1 for c in kept if is_active(c, analysis_date)),
             "churned": sum(1 for c in kept if c.churn is not None and c.churn <= analysis_date),
             "cohorts": len(cohorts),

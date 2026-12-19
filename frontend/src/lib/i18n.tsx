@@ -72,6 +72,7 @@ const en = {
   "banner.cohort_spike.alone": "The {cohort} cohort lost {pct} of the customers it still had in month {month}, while other cohorts lost none at that age.",
   "banner.age_spike.alone": "Pooled churn reached {pct} in month {month}. No losses were observed in nearby months.",
   "banner.stable": "No significant spike detected. Average monthly churn was {pct} at eligible ages.",
+  "banner.stable.none": "No significant spike detected. There is too little history to estimate monthly churn at eligible ages.",
   "banner.action": "Simulate an intervention",
   "banner.actionStable": "Test a price change",
 
@@ -93,6 +94,8 @@ const en = {
   "kpi.notReachedNote": "over half are still active",
   "kpi.ofMrr": "of {mrr} MRR",
   "kpi.lostLast": "vs {amount} lost last month",
+  "kpi.smallBase": "from {n} customers, indicative",
+  "kpi.smallRisk": "few customers, indicative",
   "kpi.sparkline": "Active customers, last 12 months",
 
   "chart.tabs": "Show as",
@@ -419,6 +422,7 @@ const id: Record<Key, string> = {
   "banner.cohort_spike.alone": "Cohort {cohort} kehilangan {pct} pelanggan yang masih tersisa di bulan ke-{month}, sementara cohort lain tidak kehilangan satu pun di umur itu.",
   "banner.age_spike.alone": "Churn gabungan mencapai {pct} di bulan ke-{month}. Tidak ada pelanggan yang berhenti di bulan sekitar yang teramati.",
   "banner.stable": "Tidak terdeteksi lonjakan signifikan. Rata-rata churn bulanan pada umur yang diuji sebesar {pct}.",
+  "banner.stable.none": "Tidak terdeteksi lonjakan signifikan. Riwayat terlalu pendek untuk menghitung churn bulanan pada umur yang diuji.",
   "banner.action": "Simulasikan intervensi",
   "banner.actionStable": "Uji perubahan harga",
 
@@ -440,6 +444,8 @@ const id: Record<Key, string> = {
   "kpi.notReachedNote": "lebih dari separuh masih aktif",
   "kpi.ofMrr": "dari MRR {mrr}",
   "kpi.lostLast": "dibanding {amount} hilang bulan lalu",
+  "kpi.smallBase": "dari {n} pelanggan, indikatif",
+  "kpi.smallRisk": "pelanggan sedikit, indikatif",
   "kpi.sparkline": "Pelanggan aktif, 12 bulan terakhir",
 
   "chart.tabs": "Tampilkan sebagai",
@@ -702,7 +708,9 @@ type Vars = Record<string, string | number>;
 
 export function translate(locale: Locale, key: Key, vars?: Vars): string {
   const text = DICT[locale][key] ?? en[key] ?? key;
-  return vars ? text.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? `{${k}}`)) : text;
+  const out = vars ? text.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? `{${k}}`)) : text;
+  // English singular for a count of one: "1 customers" -> "1 customer".
+  return locale === "en" ? out.replace(/(^|[^\d.,])1 (customer|month|row|cohort|point)s\b/g, (_, pre: string, word: string) => `${pre}1 ${word}`) : out;
 }
 
 /** The engine names where the new-customer rate came from in English; show it in the active language. */

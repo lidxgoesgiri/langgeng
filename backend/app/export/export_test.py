@@ -88,3 +88,22 @@ def test_report_separates_recommendation_from_active_scenario(client):
     assert "Active scenario exceeds the budget." in md
     assert "calibrated by horizon on separate synthetic data" in md
     assert client.post("/v1/report/verify", json={"markdown": md}).json()["valid"]
+
+
+def test_report_says_when_the_scenario_is_left_out(client):
+    rows = "".join(
+        f"c{i},2026-05-0{1 + i % 5},{'2026-06-10' if i < 3 else ''},50000\n" for i in range(12)
+    )
+    body = {
+        "source": {"kind": "csv", "csv": "customer_id,join_date,churn_date,monthly_value\n" + rows},
+        "analysis_date": "2026-07-01",
+        "locale": "en",
+        "scenario": {"churn_change_pct": -10},
+    }
+    small = client.post("/v1/report", json=body).json()
+    assert small["scenario_included"] is False
+    assert "churn was –" not in small["markdown"]
+    full = client.post(
+        "/v1/report", json=demo("umkm", locale="en", scenario={"churn_change_pct": -10})
+    )
+    assert full.json()["scenario_included"] is True

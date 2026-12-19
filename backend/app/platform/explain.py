@@ -215,6 +215,14 @@ def _usable_bullets(bullets: list[str], facts: dict[str, str]) -> list[str]:
 def template(kind: str, facts: dict[str, str], locale: str, reason: str | None) -> dict:
     t = TEMPLATES[locale]
     summary = t[kind]["summary"]
+    if kind == "stable" and facts.get("avg_churn", "–") == "–":
+        summary = (
+            "Riwayat terlalu pendek untuk menghitung churn bulanan pada umur yang memenuhi syarat."
+            " Data terbatas bisa menyamarkan perbedaan."
+            if locale == "id"
+            else "Too little history to estimate monthly churn at eligible ages."
+            " Limited data can hide differences."
+        )
     if "cohort_count" in facts:
         summary += (
             " Churn pada {cohort_count} cohort yang terlihat berkisar {cohort_low}–{cohort_high}."
