@@ -6,7 +6,7 @@
 - **Try it, no login:** [coffee-shop demo](https://langgeng-lab.vercel.app/lab?dataset=umkm) · [optimize an IDR 1M budget](https://langgeng-lab.vercel.app/lab?dataset=komunitas&plan=budget#budget) · [limits and evidence](https://langgeng-lab.vercel.app/limits)
 - **Three numbers:** in the coffee demo the Mar 2026 cohort loses 39.9% in month 3 against 4.5% in other cohorts (Fisher p = 9.2e-34, Bonferroni over 168 tests). The forecast beats a three-month trend in 141 of 180 synthetic runs. With IDR 500K the budget search finds an offer that breaks even at a 2% churn reduction.
 - **AI with a guard:** Claude writes the explanation in English or Indonesian. Every number comes from the engine, and the server rejects any digit the model writes itself.
-- **Check it yourself:** `cd backend && uv run pytest` (142 passed). The signed report has a one-click tamper test. All demo data is synthetic and labelled.
+- **Check it yourself:** `cd backend && uv run pytest` (145 passed). The signed report has a one-click tamper test. All demo data is synthetic and labelled.
 - **Not proven yet:** the effect of an offer on a real business. Field outcomes have not been measured.
 
 **See when customers leave.** Langgeng groups subscribers by the month they joined, estimates when retention drops and compares the cost of two offers. A six-month forecast shows the expected active count and its prediction intervals. The analysis works at group level and does not identify individual customers likely to leave.
@@ -117,7 +117,7 @@ The explanation panel uses Claude through the Anthropic API (`claude-opus-5-5` b
 
 | Check | Command | Result |
 |---|---|---|
-| Backend unit, property (Hypothesis) and contract tests | `cd backend && uv run pytest` | 142 passed |
+| Backend unit, property (Hypothesis) and contract tests | `cd backend && uv run pytest` | 145 passed |
 | Eval cases: healthy business, leaking cohort, age cliff, dirty data, too little history, small cohort | `cd backend && uv run python cmd/eval.py` | 6/6 pass |
 | Browser simulator equals the Python engine, bit for bit, including a targeted scenario. Also tests the budget search against the backend result, request size, HTTP 413 and cancellation | `cd frontend && pnpm test` | 17 passed |
 | Direct links, scenario handoff, the scenario kept after the report and a reload, budget comparisons and duration search, golden path (including the report on a phone-width screen and the tamper test), messy CSV upload, language switching, scroll progress, reversible heading and card animations, ribbon continuity, reduced motion, typewriter stability and the interactive coffee walkthrough. Tests include axe WCAG 2.2 AA (0 serious/critical) on `/`, `/lab`, `/limits`, a generated `/report` and the upload dialog, desktop and mobile, light and dark | `cd frontend && pnpm build && pnpm test:e2e` | 60 passed |
