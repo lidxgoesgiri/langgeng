@@ -39,6 +39,8 @@ test("golden path: example -> finding -> simulate -> signed report", async ({ pa
   await expect(page.getByRole("heading", { name: /Langgeng Retention Report/ })).toBeVisible();
   await expect(page.getByText(/three-month trend 7\.5%/)).toBeVisible();
   await expect(page.getByText(/Program ROI and break-even compare offers at the same price/)).toBeVisible();
+  // Underscores inside a warning code stay literal instead of turning into emphasis.
+  await expect(page.getByText(/COHORT_SPIKE_EXCLUDED: baseline omits/)).toBeVisible();
   // Keyboard activation: also proves the report actions work without a pointer.
   await page.getByRole("button", { name: "Verify signature" }).focus();
   await page.keyboard.press("Enter");

@@ -1,5 +1,14 @@
 # Langgeng — retention lab for small subscription businesses
 
+## In 60 seconds
+
+- **What it is:** a retention lab for a small subscription business. One customer CSV (or a synthetic demo) shows which join-month cohort leaks, in which month of life, the next six months with prediction intervals, and which retention offer fits a budget.
+- **Try it, no login:** [coffee-shop demo](https://langgeng-lab.vercel.app/lab?dataset=umkm) · [optimize an IDR 1M budget](https://langgeng-lab.vercel.app/lab?dataset=komunitas&plan=budget#budget) · [limits and evidence](https://langgeng-lab.vercel.app/limits)
+- **Three numbers:** in the coffee demo the Mar 2026 cohort loses 39.9% in month 3 against 4.5% in other cohorts (Fisher p = 9.2e-34, Bonferroni over 168 tests). The forecast beats a three-month trend in 141 of 180 synthetic runs. With IDR 500K the budget search finds an offer that breaks even at a 2% churn reduction.
+- **AI with a guard:** Claude writes the explanation in English or Indonesian. Every number comes from the engine, and the server rejects any digit the model writes itself.
+- **Check it yourself:** `cd backend && uv run pytest` (142 passed). The signed report has a one-click tamper test. All demo data is synthetic and labelled.
+- **Not proven yet:** the effect of an offer on a real business. Field outcomes have not been measured.
+
 **See when customers leave.** Langgeng groups subscribers by the month they joined, estimates when retention drops and compares the cost of two offers. A six-month forecast shows the expected active count and its prediction intervals. The analysis works at group level and does not identify individual customers likely to leave.
 
 Built for the owners who run a coffee subscription, a learning community or a small SaaS without an analyst. *Langgeng* is Indonesian for "lasting".
@@ -18,7 +27,7 @@ Small subscription businesses track one number, monthly churn, and it hides the 
 
 1. **Finds the leak.** Kaplan–Meier survival per join-month cohort, a single-hue cohort heatmap and a headline finding: *"The Mar 2026 cohort lost 39.9% of the customers it still had in month 3, 8.9× the rate of other cohorts."* (65 of the 163 still active at the start of that month.) A log-rank test then compares plans and segments: in the coffee-shop example the 3-month promo plan loses 2.1× the churn its size predicts (χ² = 62.0, p = 3.5e-14).
 2. **Checks forecast accuracy.** Compare projections for active subscribers against two simple baselines. The backtest checks months 1–3. The chart also shows months 4–6, which this test cannot validate.
-3. **Chooses an offer within budget.** In the [synthetic learning community](https://langgeng-lab.vercel.app/lab?dataset=komunitas#simulator), assume a 20% relative reduction in churn, unchanged prices and six months of offers at IDR 2,800 per eligible customer each month. With a total budget of IDR 1M, targeting month 2 fits (IDR 749K) and reaching everyone exceeds it (IDR 9.69M). Targeting gives higher simulated ROI (1,331% vs 283%) but lower additional revenue after program costs over 12 months (IDR 10.0M vs 27.4M). At IDR 10M both fit and the optimizer selects the broader offer. At IDR 500K neither six-month offer fits. Searching durations of 1–12 months finds month 2 for four months (IDR 486K, ROI 1,457%), and a 2% relative churn reduction already breaks even. The lab and the signed report keep this recommendation apart from the active scenario. The default 100% contribution margin assumes zero variable costs. Try a lower margin and inspect the sensitivity table before planning a pilot. [Decision test protocol in Indonesian](docs/uji-keputusan.md). The scenario has been tested automatically. Field outcomes have not been measured.
+3. **Chooses an offer within budget.** Set a spending limit. The optimizer compares reaching every customer with reaching only the flagged month of life, at one duration or at every duration from 1 to 12 months, and keeps the largest positive contribution after costs. It also reports the churn reduction needed to break even. [Worked example](#budget-example).
 4. **Explains the results.** Claude refers to named facts. The server fills in numbers and rejects model-written digits. [How the number guard works](#how-the-number-guard-works) describes its limits.
 5. **Exports a signed report.** A Markdown report with the finding, plan and segment comparison, KPIs, cohorts, forecast, scenario, backtest and method, signed with HMAC-SHA256 and verifiable through the API. A one-click tamper test changes a single digit in a copy and shows the signature fail.
 
@@ -26,6 +35,10 @@ Small subscription businesses track one number, monthly churn, and it hides the 
 |---|---|
 | ![Kaplan–Meier curves with the leaking cohort highlighted and the explanation written by Claude](docs/screenshots/lab-charts.png) | ![Plans compared: Kaplan–Meier curve per plan and the log-rank test](docs/screenshots/lab-compare.png) |
 | ![Simulator aimed at the month-2 cliff of the learning community: ROI 1,331%, break-even in month 1](docs/screenshots/lab-target.png) | ![Learning community dataset in dark mode: pooled churn rises in month 2](docs/screenshots/lab-dark.png) |
+
+### Budget example
+
+In the [synthetic learning community](https://langgeng-lab.vercel.app/lab?dataset=komunitas#simulator), assume a 20% relative reduction in churn, unchanged prices and six months of offers at IDR 2,800 per eligible customer each month. With a total budget of IDR 1M, targeting month 2 fits (IDR 749K) and reaching everyone exceeds it (IDR 9.69M). Targeting gives higher simulated ROI (1,331% vs 283%) but lower additional revenue after program costs over 12 months (IDR 10.0M vs 27.4M). At IDR 10M both fit and the optimizer selects the broader offer. At IDR 500K neither six-month offer fits. Searching durations of 1–12 months finds month 2 for four months (IDR 486K, ROI 1,457%), and a 2% relative churn reduction already breaks even. The lab and the signed report keep this recommendation apart from the active scenario. The default 100% contribution margin assumes zero variable costs. Try a lower margin and inspect the sensitivity table before planning a pilot. [Decision test protocol in Indonesian](docs/uji-keputusan.md). The scenario has been tested automatically. Field outcomes have not been measured.
 
 ## How it works
 
@@ -104,7 +117,7 @@ The explanation panel uses Claude through the Anthropic API (`claude-opus-5-5` b
 
 | Check | Command | Result |
 |---|---|---|
-| Backend unit, property (Hypothesis) and contract tests | `cd backend && uv run pytest` | 140 passed |
+| Backend unit, property (Hypothesis) and contract tests | `cd backend && uv run pytest` | 142 passed |
 | Eval cases: healthy business, leaking cohort, age cliff, dirty data, too little history, small cohort | `cd backend && uv run python cmd/eval.py` | 6/6 pass |
 | Browser simulator equals the Python engine, bit for bit, including a targeted scenario. Also tests the budget search against the backend result, request size, HTTP 413 and cancellation | `cd frontend && pnpm test` | 17 passed |
 | Direct links, scenario handoff, the scenario kept after the report and a reload, budget comparisons and duration search, golden path (including the report on a phone-width screen and the tamper test), messy CSV upload, language switching, scroll progress, reversible heading and card animations, ribbon continuity, reduced motion, typewriter stability and the interactive coffee walkthrough. Tests include axe WCAG 2.2 AA (0 serious/critical) on `/`, `/lab`, `/limits`, a generated `/report` and the upload dialog, desktop and mobile, light and dark | `cd frontend && pnpm build && pnpm test:e2e` | 60 passed |
