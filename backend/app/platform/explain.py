@@ -262,52 +262,30 @@ _cache_lock = threading.Lock()
 _CACHE_MAX = 256
 
 
-# What each fact measures, sent next to its value so the model cannot misread a number.
-# Written without digits on purpose: a digit the model copies from here would fail the guard.
-MEANINGS: dict[str, str] = {
-    "cohort_count": "number of visible cohort cells at the flagged age",
-    "cohort_low": "smallest visible cohort loss rate at the flagged age",
-    "cohort_high": "largest visible cohort loss rate at the flagged age",
-    "active_customers": "customers active on the analysis date",
-    "monthly_churn": "share of the customers active at the start of the last complete calendar month who left before it ended",
+# One allowlist for the provider request and the response guard. Historical cohort
+# figures are used in the fixed finding only, never in the supporting bullets.
+CONTEXT_METRICS = {
+    "active_customers": "total active customers on the analysis date",
+    "monthly_churn": "share of starting customers who left during the last complete calendar month",
     "mrr": "monthly recurring revenue of all active customers",
-    "mrr_at_risk": "revenue expected to be lost next month across all active customers (each customer's monthly value times their churn hazard); business-wide, not tied to any one cohort",
-    "median_lifetime": "month number only (write month {median_lifetime}) by which half of all customers have left (pooled Kaplan–Meier)",
-    "cohort": "join month of the cohort the finding is about",
-    "lost_customers": "of the {at_risk}, the customers who left during that month",
-    "lost_pct": "{lost_customers} divided by {at_risk}",
-    "ratio": "{lost_pct} divided by {comparison_pct}",
-    "avg_churn": "average share of customers lost per month of life, across all cohorts",
-    "forecast_month": "last month of the six-month forecast",
+    "mrr_at_risk": "expected revenue loss next month across the entire business",
+    "forecast_month": "last month of the forecast",
     "forecast_active": "expected number of active customers in {forecast_month}",
-    "forecast_low": "lower end of the eighty percent prediction interval for {forecast_month}",
-    "forecast_high": "upper end of the eighty percent prediction interval for {forecast_month}",
-}
-MEANINGS_BY_KIND: dict[str, dict[str, str]] = {
-    "cohort_spike": {
-        "month": "month of customer life, counted from the join date, in which the {cohort} cohort's loss stands out against other cohorts",
-        "at_risk": "customers of the {cohort} cohort still active at the start of month {month} of their life; the denominator of {lost_pct}, not an extra group at risk",
-        "comparison_pct": "the same monthly loss rate for all other cohorts at the same month of life",
-    },
-    "age_spike": {
-        "month": "month of customer life, counted from the join date, with an elevated pooled loss rate",
-        "at_risk": "customers of all cohorts still active at the start of month {month} of their life; the denominator of {lost_pct}, not an extra group at risk",
-        "comparison_pct": "the loss rate in the two months of life on each side of month {month}, all cohorts",
-    },
+    "forecast_low": "lower end of the prediction interval in {forecast_month}",
+    "forecast_high": "upper end of the prediction interval in {forecast_month}",
 }
 
 
-def meaning(kind: str, key: str) -> str:
-    return MEANINGS_BY_KIND.get(kind, {}).get(key) or MEANINGS[key]
-
-
-def _prompt(kind: str, facts: dict[str, str], locale: str) -> str:
+def _prompt(kind: str, context: dict[str, str], locale: str) -> str:
     language = "Indonesian (Bahasa Indonesia)" if locale == "id" else "English"
-    lines = "\n".join(f"{{{k}}} = {v} — {meaning(kind, k)}" for k, v in sorted(facts.items()))
+    lines = "\n".join(f"{{{k}}} = {v} — {CONTEXT_METRICS[k]}" for k, v in sorted(context.items()))
     return (
         f"Language: {language}\n"
-        f"Finding type: {kind} (cohort_spike = one cohort leaks at one age; age_spike = elevated pooled churn at one age, individual cohorts may differ; stable = no detected spike)\n"
-        f"Facts (placeholder = value the reader will see — what it measures):\n{lines}\n"
+        f"Finding type for choosing action ids only: {kind}\n"
+        f"Only these placeholders are available in bullets. Use each in its given meaning.\n{lines}\n"
+        "Mention a forecast only when forecast metrics are provided. "
+        "Never write a calendar date or an interval percentage yourself. "
+        "For example, write 'Monthly revenue is {mrr}.' in the requested language.\n"
         f"Allowed action ids: {', '.join(ACTIONS)}"
     )
 
@@ -376,19 +354,13 @@ def explain(
 
 
 def _llm_or_template(kind: str, facts: dict[str, str], locale: str) -> dict:
+    context = {k: v for k, v in facts.items() if k in CONTEXT_METRICS}
     try:
-        data = _ask_claude(kind, facts, locale)
+        data = _ask_claude(kind, context, locale)
     except Exception as exc:  # any provider failure falls back; the panel must never be empty
         log.warning("explain: Claude call failed (%s); using template", type(exc).__name__)
         return template(kind, facts, locale, "llm_error")
     bullets = [b for b in data.get("bullets", []) if isinstance(b, str)][:3]
-    # Statistical claims and timing stay deterministic. Claude adds business context only.
-    context = {
-        k: v
-        for k, v in facts.items()
-        if k.startswith("forecast_")
-        or k in {"active_customers", "monthly_churn", "mrr", "mrr_at_risk"}
-    }
     ok = bullets and all(
         check_text(b, context, _LIMITS["bullet"])
         and _PLACEHOLDER.search(b)
@@ -408,6 +380,6 @@ def _llm_or_template(kind: str, facts: dict[str, str], locale: str) -> dict:
         "source": "claude",
         "model": data.get("_model"),
         "fallback_reason": None,
-        "bullets": [fill(b, facts) for b in bullets],
+        "bullets": [fill(b, context) for b in bullets],
         "actions": actions,
     }
